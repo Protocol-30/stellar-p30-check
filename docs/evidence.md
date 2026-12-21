@@ -57,6 +57,12 @@ Markers searched for: Go — `StellarValueTypeStellarValueSignedMs` in
 | E21 | `@stellar/stellar-sdk` 16.3.1 decodes ledger XDR inside the SDK: `rpc/parsers.js` calls `LedgerCloseMeta.fromXDR` and `LedgerHeaderHistoryEntry.fromXDR` on `getLedgers` responses. JS `StellarValueType` members are `stellarValueBasic`, `stellarValueSigned`, `stellarValueEmptyTxSet`, `stellarValueSignedMs`, `stellarValueEmptyTxSetMs` (17.3.0 types). | 16.3.1 and 17.3.0 tarballs | Downloaded and searched |
 | E22 | Running P30-XDR-001 on the SDKs: go-stellar-sdk v0.7.3 gives 8 findings (its vendored `Stellar-ledger.x` and `Stellar-contract.x`, and 6 generated `StellarValueType` switches without `_MS` arms); v0.8.0 gives 0. P30-TS-001 gives 0 on both, and both rules give 0 on `@stellar/stellar-sdk` 16.3.1 and 17.3.0. | The packages from E10 and E12 | `p30check scan` on the unpacked packages |
 
+## Protocol 30 activation (checked 2026-12-21)
+
+| # | Fact | Source (as fetched) | How it was checked |
+|---|------|---------------------|--------------------|
+| E23 | Stellar's Software Versions page: "Testnet activated Protocol 30 on November 3, 2026 at 1700 UTC, at ledger 5,540,313" and "Mainnet activated Protocol 30 on November 23, 2026 at 1700 UTC, at ledger 65,633,432". Both list Stellar Core `30.0.0` and XDR `v30.0`. | https://raw.githubusercontent.com/stellar/stellar-docs/main/docs/networks/software-versions.mdx (source of https://developers.stellar.org/docs/networks/software-versions, which this session cannot reach) | Read page source |
+
 ## Reported by the planning package, not re-verified here
 
 `stellar.org` was unreachable from this session, so these come from the
@@ -75,7 +81,8 @@ planning package's `SOURCES.md` (checked 2026-10-25 by its author) and are
 - Stellar Core v30.0.0 release: https://github.com/stellar/stellar-core/releases
 
 E6 and E8 are consistent with the guide's SDK claims. The vote dates are only
-used as text in report limitations, never in rule logic.
+used as text in report limitations, never in rule logic. E23 records that both
+votes went through and Protocol 30 activated on those dates.
 
 ## Not yet verified (blocks the named rule)
 

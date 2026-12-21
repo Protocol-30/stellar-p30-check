@@ -32,9 +32,9 @@ ships something that works and is tested.
 | 8.4 Ledger XDR and close-time checks (`P30-XDR-001`, `P30-TS-001`) | Links old XDR libraries to code that decodes ledger headers; low-confidence close-time hints | At least two CAP-88 fixtures from the spec; no blanket claims | Done |
 | 8.5 Verification | Integration tests, malformed-input tests, scanner run on its own repo, linear-time matchers, one parse per file | Green CI; no high-confidence findings on clean fixtures | Done |
 
-Dates are planning targets, not promises. Stellar's November 3 (Testnet) and
-November 23, 2026 (Mainnet) dates are upgrade **votes**, not guaranteed
-activation dates.
+Dates are planning targets, not promises. Protocol 30 activated on Testnet on
+November 3, 2026 and on Mainnet on November 23, 2026, both at 17:00 UTC
+([evidence.md](evidence.md) E23).
 
 ## Old labels
 
