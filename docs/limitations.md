@@ -35,9 +35,10 @@
 - Generated files are recognised only by name (`*.min.js`, `*.d.ts`).
   Generated Go files with a `Code generated ... DO NOT EDIT.` header are
   still listed as sources.
-- Protocol dates in reports (Testnet vote 2026-11-03, Mainnet vote
-  2026-11-23, both 17:00 UTC) are proposed upgrade votes, not activation
-  guarantees.
+- Reports still describe the Protocol 30 dates (Testnet 2026-11-03,
+  Mainnet 2026-11-23, both 17:00 UTC) as upgrade votes, not guaranteed
+  activations. Both upgrades have since activated on those dates
+  ([evidence.md](evidence.md) E23).
 
 ## Known false-positive / false-negative cases
 

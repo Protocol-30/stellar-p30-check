@@ -52,10 +52,9 @@ A rejected repository cannot simply be re-applied. Appeals go only through
   and "no active or upcoming Waves" at the time of the excerpt.
 - The next Wave's dates were not found. Check the Stellar Wave page or the
   Drips Discord or newsletter.
-- Stellar's Protocol 30 Testnet vote is proposed for 2026-11-03 and the
-  Mainnet vote for 2026-11-23 (these are votes, not guaranteed
-  activations). A November Wave would fall in the window where this tool
-  is most useful.
+- Protocol 30 activated on Testnet on 2026-11-03 and on Mainnet on
+  2026-11-23 ([evidence.md](evidence.md) E23), so projects are now
+  meeting the upgrade in production.
 
 ## How to apply (owner steps)
 
