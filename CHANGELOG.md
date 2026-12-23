@@ -3,6 +3,11 @@
 ## Unreleased
 
 ### Added
+- Four real Testnet ledger headers from around the Protocol 30 upgrade
+  (testdata/ledgers/testnet, evidence E27) and a test that reads them
+  offline. go-stellar-sdk v0.7.3 and @stellar/stellar-sdk 16.3.1 fail to
+  decode the ledgers after the upgrade; v0.8.0 and 17.3.0 decode them, as
+  P30-DEP-001 assumes (docs/verification.md).
 - Issue forms (bug, wrong or missing finding), a pull request checklist,
   Dependabot updates for workflow actions, and docs/maintaining.md (branch
   and tag rulesets, security settings, topics).
