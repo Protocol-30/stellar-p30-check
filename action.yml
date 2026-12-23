@@ -1,0 +1,116 @@
+name: stellar-p30-check
+description: Scan a repository for Stellar Protocol 30 compatibility risks with a verified p30check release binary.
+author: Protocol-30
+branding:
+  icon: check-circle
+  color: blue
+
+inputs:
+  path:
+    description: Directory to scan, relative to the workspace.
+    required: false
+    default: "."
+  fail-on:
+    description: "none or high: fail the step when a high-severity, high-confidence finding is reported."
+    required: false
+    default: high
+  format:
+    description: "text or json: format of the report file and of the log output."
+    required: false
+    default: text
+  version:
+    description: The p30check release to run, without the leading v. It is downloaded from this repository's releases and checked against that release's SHA256SUMS.
+    required: false
+    default: "0.1.0"
+
+outputs:
+  report:
+    description: Path of the report file written by the scan.
+    value: ${{ steps.scan.outputs.report }}
+  exit-code:
+    description: "p30check's exit code: 0 clean, 1 gated findings, 2 the scan failed."
+    value: ${{ steps.scan.outputs.exit-code }}
+
+runs:
+  using: composite
+  steps:
+    - name: Download and verify p30check
+      id: install
+      shell: bash
+      env:
+        P30_VERSION: ${{ inputs.version }}
+        RUNNER_OS_NAME: ${{ runner.os }}
+        RUNNER_ARCH_NAME: ${{ runner.arch }}
+      run: |
+        set -euo pipefail
+        case "$P30_VERSION" in
+          *[!0-9A-Za-z.-]*|"") echo "::error::version must look like 0.1.0, got '$P30_VERSION'"; exit 2 ;;
+        esac
+        case "$RUNNER_OS_NAME" in
+          Linux) os=linux ;; macOS) os=darwin ;; Windows) os=windows ;;
+          *) echo "::error::unsupported runner OS $RUNNER_OS_NAME"; exit 2 ;;
+        esac
+        case "$RUNNER_ARCH_NAME" in
+          X64) arch=amd64 ;; ARM64) arch=arm64 ;;
+          *) echo "::error::unsupported runner architecture $RUNNER_ARCH_NAME"; exit 2 ;;
+        esac
+        name="p30check_${P30_VERSION}_${os}_${arch}"
+        ext=tar.gz
+        [ "$os" = windows ] && ext=zip
+        tmp="$RUNNER_TEMP"
+        if command -v cygpath >/dev/null 2>&1; then tmp="$(cygpath -u "$tmp")"; fi
+        dir="$tmp/p30check-$P30_VERSION"
+        mkdir -p "$dir"
+        cd "$dir"
+        base="https://github.com/Protocol-30/stellar-p30-check/releases/download/v${P30_VERSION}"
+        curl -fsSL --retry 3 -o "$name.$ext" "$base/$name.$ext"
+        curl -fsSL --retry 3 -o SHA256SUMS "$base/SHA256SUMS"
+        grep " $name.$ext\$" SHA256SUMS > expected.sum || { echo "::error::$name.$ext is not listed in SHA256SUMS"; exit 2; }
+        if command -v sha256sum >/dev/null 2>&1; then
+          sha256sum -c expected.sum
+        else
+          shasum -a 256 -c expected.sum
+        fi
+        if [ "$ext" = zip ]; then
+          unzip -q -o "$name.zip"
+          bin="$dir/$name/p30check.exe"
+        else
+          tar -xzf "$name.tar.gz"
+          bin="$dir/$name/p30check"
+        fi
+        "$bin" version
+        echo "bin=$bin" >> "$GITHUB_OUTPUT"
+
+    - name: Scan
+      id: scan
+      shell: bash
+      env:
+        P30_BIN: ${{ steps.install.outputs.bin }}
+        P30_PATH: ${{ inputs.path }}
+        P30_FAIL_ON: ${{ inputs.fail-on }}
+        P30_FORMAT: ${{ inputs.format }}
+      run: |
+        set -uo pipefail
+        tmp="$RUNNER_TEMP"
+        if command -v cygpath >/dev/null 2>&1; then tmp="$(cygpath -u "$tmp")"; fi
+        report="$tmp/p30check-report.$P30_FORMAT"
+        [ "$P30_FORMAT" = text ] && report="$tmp/p30check-report.txt"
+        "$P30_BIN" scan "$P30_PATH" --format "$P30_FORMAT" --fail-on "$P30_FAIL_ON" > "$report"
+        code=$?
+        cat "$report"
+        {
+          echo "## Stellar Protocol 30 check"
+          echo
+          case "$code" in
+            0) echo "No finding matched \`--fail-on $P30_FAIL_ON\`." ;;
+            1) echo "**At least one high-severity, high-confidence finding.**" ;;
+            *) echo "**The scan did not complete (exit code $code).**" ;;
+          esac
+          echo
+          echo '```'
+          head -c 60000 "$report"
+          echo '```'
+        } >> "$GITHUB_STEP_SUMMARY"
+        echo "report=$report" >> "$GITHUB_OUTPUT"
+        echo "exit-code=$code" >> "$GITHUB_OUTPUT"
+        exit "$code"

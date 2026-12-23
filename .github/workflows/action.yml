@@ -1,0 +1,50 @@
+name: action
+
+# Runs the composite action in action.yml against the integration fixtures
+# on every runner OS: the legacy app must fail the gate, the modern one must
+# pass.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  action:
+    name: action (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Legacy app fails the gate
+        id: legacy
+        continue-on-error: true
+        uses: ./
+        with:
+          path: testdata/integration/legacy-app
+          fail-on: high
+      - name: Modern app passes
+        id: modern
+        uses: ./
+        with:
+          path: testdata/integration/modern-app
+          fail-on: high
+          format: json
+      - name: Check the outcomes
+        shell: bash
+        env:
+          LEGACY_OUTCOME: ${{ steps.legacy.outcome }}
+          LEGACY_CODE: ${{ steps.legacy.outputs.exit-code }}
+          MODERN_CODE: ${{ steps.modern.outputs.exit-code }}
+          MODERN_REPORT: ${{ steps.modern.outputs.report }}
+        run: |
+          set -eu
+          echo "legacy: $LEGACY_OUTCOME (exit $LEGACY_CODE); modern: exit $MODERN_CODE"
+          [ "$LEGACY_OUTCOME" = failure ] && [ "$LEGACY_CODE" = 1 ]
+          [ "$MODERN_CODE" = 0 ]
+          grep -q '"findings"' "$MODERN_REPORT"

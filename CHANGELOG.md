@@ -3,6 +3,10 @@
 ## Unreleased
 
 ### Added
+- A composite GitHub Action (`action.yml`, #9): downloads the release
+  archive for the runner, checks it against `SHA256SUMS`, runs the scan with
+  `path`, `fail-on`, `format` and `version` inputs, and writes the report to
+  the job summary. Tested on Linux, macOS and Windows runners.
 - `p30check fix <path>`: prints the manifest edits that move each Stellar
   SDK to its first Protocol 30 release (go.mod, package.json, Cargo.toml,
   requirements, pyproject.toml, pom.xml, Gradle files and catalogs), and
