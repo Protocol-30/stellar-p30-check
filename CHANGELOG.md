@@ -3,6 +3,11 @@
 ## Unreleased
 
 ### Added
+- A five-check merge gate (docs/merge-gate.md): `malware-scan` (IOC and
+  heuristic scan plus ClamAV), `lint` (gofmt, vet, tidy go.mod, staticcheck,
+  govulncheck), `self-check` (repeatable reports, linear matchers, no high
+  findings on its own source), a single `ci` result, and `auto-merge`, which
+  merges only what a maintainer approved on its latest commit.
 - P30-DEP-001 reads Rust manifests: `Cargo.toml` (all dependency tables,
   inline and dotted forms, renamed packages, workspace inheritance) and
   `Cargo.lock`. It checks `stellar-xdr` (30.0.0+), `stellar-strkey` (1.0.0+
