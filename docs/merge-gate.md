@@ -22,9 +22,14 @@ cannot change how it is judged.
    "Waiting for @ciscokwiz to approve <commit>".
 2. A maintainer approves **the latest commit**, in either of two ways:
    - **Files changed → Review changes → Approve → Submit review**.
-   - Or a comment `/approve <first 7 characters of the latest commit>`.
-     This is the way to approve a pull request opened from the
-     maintainer's own account, which GitHub does not let its author approve.
+   - Or a comment that is just `/approve`. It covers the commit that was
+     latest when you posted it, so post it after the last push; if the gate
+     has not yet marked that push as waiting, post it again.
+   - Or `/approve <first 7 characters of the latest commit>`, which names
+     the commit outright.
+
+   A comment is the way to approve a pull request opened from the
+   maintainer's own account, which GitHub does not let its author approve.
 3. Once the other four checks are green on that commit, the gate sets
    `auto-merge` to green and merges with a merge commit. A comment approval
    is picked up at once; a review within about 10 minutes.

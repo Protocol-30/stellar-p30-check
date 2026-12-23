@@ -7,8 +7,9 @@ open pull request it is asked about, it:
 
 1. looks for an approval from a maintainer named in .github/merge-gate.json,
    given on the pull request's latest commit, either as an Approve review or
-   as a comment of the form `/approve <first 7+ characters of the commit>`.
-   A new push therefore always needs a new approval;
+   as a comment of the form `/approve <first 7+ characters of the commit>`,
+   or as a bare `/approve` comment posted after the gate first saw the
+   latest commit. A new push therefore always needs a new approval;
 2. reads the other required checks on that commit;
 3. sets the `auto-merge` commit status: pending while it waits for the
    approval or a check, failure if a required check failed, success once the
@@ -38,6 +39,11 @@ REPO = os.environ["GITHUB_REPOSITORY"]
 TOKEN = os.environ["GH_TOKEN"]
 CONFIG_PATH = os.environ.get("MERGE_GATE_CONFIG", ".github/merge-gate.json")
 APPROVE_RE = re.compile(r"^\s*/approve\s+([0-9a-f]{7,40})\b", re.IGNORECASE | re.MULTILINE)
+# A bare "/approve" on a line of its own. It names no commit, so it counts
+# only when GitHub created the comment after this gate first set its status
+# on the latest commit: both times are GitHub's own, so neither a commit date
+# nor an edited old comment can make it cover a later push.
+BARE_APPROVE_RE = re.compile(r"^\s*/approve\s*$", re.IGNORECASE | re.MULTILINE)
 SENSITIVE_PREFIXES = (".github/", "scripts/malware_scan.py", "security/")
 
 
@@ -107,12 +113,32 @@ def find_approval(pr: dict, head: str, config: dict, cache: dict) -> str | None:
             and is_maintainer(login, config, cache)
         ):
             return login
+    seen = first_gate_status(head, config["status_context"])
     for comment in get_all(f"/issues/{number}/comments"):
         login = (comment.get("user") or {}).get("login", "")
-        for prefix in APPROVE_RE.findall(comment.get("body") or ""):
+        body = comment.get("body") or ""
+        for prefix in APPROVE_RE.findall(body):
             if head.lower().startswith(prefix.lower()) and is_maintainer(login, config, cache):
                 return login
+        if (
+            seen
+            and BARE_APPROVE_RE.search(body)
+            and (comment.get("created_at") or "") > seen
+            and is_maintainer(login, config, cache)
+        ):
+            return login
     return None
+
+
+def first_gate_status(head: str, context: str) -> str:
+    """When this gate first set its status on `head` ("" if it never has)."""
+    times = [
+        s.get("created_at") or ""
+        for s in get_all(f"/commits/{head}/statuses")
+        if s.get("context") == context
+    ]
+    times = [t for t in times if t]
+    return min(times) if times else ""
 
 
 def check_states(head: str, required: list[str]) -> dict[str, str]:
@@ -226,7 +252,8 @@ def pull_requests_for_event() -> list[dict]:
     elif event_name == "issue_comment":
         if not (event.get("issue") or {}).get("pull_request"):
             return []
-        if not APPROVE_RE.search((event.get("comment") or {}).get("body") or ""):
+        body = (event.get("comment") or {}).get("body") or ""
+        if not (APPROVE_RE.search(body) or BARE_APPROVE_RE.search(body)):
             return []
         numbers = [event["issue"]["number"]]
     elif event_name == "workflow_run":
