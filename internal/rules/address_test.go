@@ -56,6 +56,9 @@ func TestAddressFixtures(t *testing.T) {
 		{"go-switch", []string{"scaddress.go:7 high/medium"}, nil, "silently skipped"},
 		{"go-prefix", []string{"prefix.go:7 info/low"}, nil, "prefix checks accept G, C"},
 		{"js-class-methods", []string{"wallet.ts:5 high/high"}, nil, "SDK address checks accept G, M, C"},
+		{"rust-regex", []string{"src/lib.rs:5 high/high"}, nil, "address regex accepts G, M, C but not W"},
+		{"rust-prefix", []string{"src/lib.rs:3 high/medium", "src/lib.rs:7 info/low"}, nil, "prefix checks accept G, M, C"},
+		{"rust-match", []string{"src/lib.rs:4 medium/medium", "src/lib.rs:12 info/low"}, nil, "W addresses reach the default branch"},
 		// Negatives.
 		{"js-modern", nil, nil, ""},
 		{"js-account-only", nil, nil, ""},
@@ -66,6 +69,8 @@ func TestAddressFixtures(t *testing.T) {
 		{"go-lookalike", nil, nil, ""},
 		{"js-w-same-function", nil, nil, ""},
 		{"go-w-same-function", nil, nil, ""},
+		{"rust-modern", nil, nil, ""},
+		{"rust-tests", nil, nil, ""},
 		{"go-broken", nil, []string{"source-unparsed:broken.go"}, ""},
 	}
 	for _, c := range cases {
@@ -208,4 +213,29 @@ func FuzzGoAddressObservations(f *testing.F) {
 	f.Fuzz(func(t *testing.T, src []byte) {
 		_, _ = goAddressObservations("f.go", src)
 	})
+}
+
+func TestRustTokenize(t *testing.T) {
+	src := `/* outer /* nested */ still comment */ fn f<'a>(x: &'a str) -> bool {
+    let r = r#"^[GC]"quoted"#; // comment 'G'
+    let b = b'W'; let c = '\'';
+    x.starts_with('G') && x != "a\"b"
+}
+#[cfg(test)]
+mod tests { fn t() { let _ = 'M'; } }
+fn g() {}`
+	var got []string
+	for _, tk := range rustTokenize([]byte(src)) {
+		if tk.Kind == jsString {
+			got = append(got, tk.Text)
+		}
+	}
+	want := []string{`^[GC]"quoted`, "W", "'", "G", `a"b`}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("strings = %q, want %q", got, want)
+	}
+	toks := rustTokenize([]byte(src))
+	if last := toks[len(toks)-5]; last.Text != "g" || last.Line != 8 {
+		t.Errorf("token after the cfg(test) module = %+v, want g on line 8", last)
+	}
 }

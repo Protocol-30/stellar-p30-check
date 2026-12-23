@@ -12,5 +12,7 @@ func TestCloseTimesFixtures(t *testing.T) {
 		{"go-safe", nil, nil, ""},
 		{"js-rate", []string{"rate.js:2 medium/medium", "rate.js:6 info/low"}, nil, "divisor can be 0"},
 		{"js-safe", nil, nil, ""},
+		{"rust-contract", []string{"src/lib.rs:17 medium/medium", "src/lib.rs:21 info/low", "src/lib.rs:25 info/low"}, nil, "divisor can be 0"},
+		{"rust-safe", nil, nil, ""},
 	})
 }

@@ -34,6 +34,8 @@ func loadSource(in Input, f walker.File) *sourceFile {
 	case f.Kind == "source-go":
 		sf.fset = token.NewFileSet()
 		sf.goAST, sf.goErr = parser.ParseFile(sf.fset, f.Path, sf.data, parser.SkipObjectResolution)
+	case f.Kind == "source-rust":
+		sf.js = indexTokens(rustTokenize(sf.data))
 	case isCodeKind(f.Kind):
 		sf.js = newJSFile(sf.data)
 	}

@@ -3,6 +3,15 @@
 ## Unreleased
 
 ### Added
+- Rust source support for the three source rules. P30-ADDR-001 finds
+  `Regex::new`/`regex!` address patterns, `starts_with` and `chars().next()`
+  prefix checks, letter lists and `matches!`, and `match` arms on
+  `ScAddress`/`Strkey` with no `MuxedContract`. P30-TS-001 finds division by
+  `env.ledger().timestamp()` differences, the timestamp used as a storage
+  key, and timestamp comparisons. P30-XDR-001 ties
+  `LedgerHeader::from_xdr*` to `stellar-xdr` before 30.0.0 and flags
+  `StellarValueExt` matches with no `SignedMs` arm. `#[cfg(test)]` items,
+  `tests/` and `benches/` are skipped.
 - P30-DEP-001 reads Rust manifests: `Cargo.toml` (all dependency tables,
   inline and dotted forms, renamed packages, workspace inheritance) and
   `Cargo.lock`. It checks `stellar-xdr` (30.0.0+), `stellar-strkey` (1.0.0+

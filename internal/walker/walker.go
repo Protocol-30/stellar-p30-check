@@ -100,6 +100,7 @@ var sourceKinds = map[string]string{
 	".jsx": "source-jsx",
 	".ts":  "source-ts",
 	".tsx": "source-tsx",
+	".rs":  "source-rust",
 	".x":   "xdr-definition", // XDR schema files such as a vendored Stellar-ledger.x
 }
 

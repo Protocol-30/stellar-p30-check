@@ -31,3 +31,5 @@ The other projects are invented; SDK versions are real releases
 | js-value-switch | switch on `stellarValueSigned` with `default` | medium, medium |
 | xdr-defs-pre-cap88 | old `.x` files | high/high (ledger), medium/low (contract, `#ifdef`) |
 | xdr-defs-curr | current `.x` files | none |
+| rust-legacy-decoder | `LedgerHeader::from_xdr_base64` with `stellar-xdr =28.0.1`; `match` on `StellarValueExt` with `_` and no `SignedMs` | high/high, medium/medium |
+| rust-modern-decoder | the same on `stellar-xdr 30.0.0` with a `SignedMs` arm | none |
