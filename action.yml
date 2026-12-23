@@ -72,7 +72,13 @@ runs:
           shasum -a 256 -c expected.sum
         fi
         if [ "$ext" = zip ]; then
-          unzip -q -o "$name.zip"
+          if command -v unzip >/dev/null 2>&1; then
+            unzip -q -o "$name.zip"
+          elif [ -x /c/Windows/System32/tar.exe ]; then
+            /c/Windows/System32/tar.exe -xf "$name.zip" # Windows' own tar reads zip archives
+          else
+            pwsh -NoProfile -Command "Expand-Archive -Force -Path '$name.zip' -DestinationPath ."
+          fi
           bin="$dir/$name/p30check.exe"
         else
           tar -xzf "$name.tar.gz"
