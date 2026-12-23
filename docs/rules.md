@@ -29,8 +29,10 @@ E10–E14). Two capabilities matter for Protocol 30:
 | `stellar-xdr` (Rust) | before 30.0.0 | — | 30.0.0+ |
 | `stellar-strkey` (Rust) | before 1.0.0 (no `W`) | n/a | 1.0.0+ |
 | `soroban-sdk`, `soroban-env-host` (Rust) | before 30.0.0 | — | 30.0.0+ |
+| `stellar-sdk` (Python, PyPI) | before 17.0.0 | — | 17.0.0+ |
+| `network.lightsail:stellar-sdk` (Java, Maven) | before 6.0.0 | — | 6.0.0+ |
 
-The Rust boundaries are rows E24–E26 of [evidence.md](evidence.md).
+The Rust boundaries are rows E24–E26 of [evidence.md](evidence.md), and the Python and Java ones E28 and E29.
 
 ### Where versions come from
 
@@ -43,6 +45,11 @@ The Rust boundaries are rows E24–E26 of [evidence.md](evidence.md).
 | `Cargo.lock` package that a workspace member depends on directly | high |
 | `Cargo.toml` exact requirement such as `"=30.0.0"` | high |
 | `Cargo.toml` requirement such as `"29"`, `"29.0.1"`, `"^29"`, `"~29.0"`, `">=29"` (Cargo reads a bare version as `^`) — judged at the lowest version it allows | low |
+| `poetry.lock`, `uv.lock`, `Pipfile.lock` | high |
+| `requirements*.txt` or `pyproject.toml` (PEP 621 or Poetry) pin `==16.1.1` | high |
+| the same with a lower bound: `>=16.0,<18`, `~=17.0`, `==17.*`, Poetry `^16.1` — judged at that bound | low |
+| `pom.xml` `<version>` (including a `${property}` from the same file), `build.gradle`/`build.gradle.kts` `"group:artifact:version"`, `gradle/libs.versions.toml` (`version` or `version.ref`) | high |
+| Maven ranges, Gradle `6.+` and `latest.*`, a version from another file | info, low (unresolved) |
 
 A `package.json` entry is skipped when an npm lockfile in the same folder or
 any parent folder records that package (the lockfile finding covers it).

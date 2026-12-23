@@ -81,6 +81,14 @@ func TestDependenciesFixtures(t *testing.T) {
 		{"rust-tool-old", []string{"Cargo.toml:7 high/low", "Cargo.toml:8 medium/high"}, nil, `the requirement "28.0.1" for stellar-xdr allows 28.0.1: no Protocol 30 support`},
 		{"rust-workspace", []string{"Cargo.toml:6 medium/low"}, nil, `the requirement "29" for soroban-sdk allows 29.0.0`},
 		{"rust-git", []string{"Cargo.toml:6 info/low"}, nil, "comes from git"},
+		{"py-requirements", []string{"requirements.txt:3 high/high"}, nil, "stellar-sdk 16.1.1: no Protocol 30 support"},
+		{"py-pyproject", []string{"pyproject.toml:6 high/low"}, nil, `the requirement ">=16.0,<18" for stellar-sdk allows 16.0.0`},
+		{"py-poetry-locked", []string{"poetry.lock:3 high/high"}, nil, "stellar-sdk 16.1.1"},
+		{"py-modern", nil, nil, ""},
+		{"java-maven", []string{"pom.xml:11 high/high"}, nil, "network.lightsail:stellar-sdk 5.0.0: no Protocol 30 support"},
+		{"java-gradle", []string{"build.gradle.kts:6 high/high", "build.gradle.kts:8 info/low"}, nil, "network.lightsail:stellar-sdk 4.0.1"},
+		{"java-catalog", []string{"gradle/libs.versions.toml:5 high/high"}, nil, "network.lightsail:stellar-sdk 5.0.0"},
+		{"java-modern", nil, nil, ""},
 	}
 	for _, c := range cases {
 		t.Run(c.dir, func(t *testing.T) {

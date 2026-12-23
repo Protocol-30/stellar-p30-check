@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>com.example</groupId>
+  <artifactId>wallet</artifactId>
+  <version>1.0.0</version>
+  <properties>
+    <stellar.version>5.0.0</stellar.version>
+  </properties>
+  <dependencies>
+    <dependency>
+      <groupId>network.lightsail</groupId>
+      <artifactId>stellar-sdk</artifactId>
+      <version>${stellar.version}</version>
+    </dependency>
+  </dependencies>
+</project>

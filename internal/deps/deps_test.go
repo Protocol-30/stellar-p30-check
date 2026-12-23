@@ -450,3 +450,95 @@ func TestRustMatrix(t *testing.T) {
 		}
 	}
 }
+
+func TestResolvePySpec(t *testing.T) {
+	cases := []struct {
+		in   string
+		want string
+		kind SpecKind
+	}{
+		{"==16.1.1", "16.1.1", SpecExact},
+		{"===17.0.0", "17.0.0", SpecExact},
+		{">=16.0,<18", "16.0.0", SpecRange},
+		{"~=17.0", "17.0.0", SpecRange},
+		{"==17.*", "17.0.0", SpecRange},
+		{"<18", "", SpecUnresolved},
+		{"", "", SpecUnresolved},
+		{"==17.0.0b0", "17.0.0-b.0", SpecExact},
+	}
+	for _, c := range cases {
+		v, kind := ResolvePySpec(c.in)
+		if kind != c.kind || (kind != SpecUnresolved && v.String() != c.want) {
+			t.Errorf("ResolvePySpec(%q) = %v, %v; want %s, %v", c.in, v, kind, c.want, c.kind)
+		}
+	}
+	if v, _ := ResolvePySpec("==17.0.0b0"); !v.Less(must("17.0.0")) {
+		t.Error("17.0.0b0 should order before 17.0.0")
+	}
+}
+
+func TestParsePythonManifests(t *testing.T) {
+	reqs := ParseRequirements([]byte("-r base.txt\n# c\nStellar_SDK[aiohttp] >= 16.0 ; python_version > '3.8'\ngit+https://x/y\n"))
+	if len(reqs) != 1 || reqs[0].Name != "stellar-sdk" || reqs[0].Spec != ">= 16.0" || reqs[0].Line != 3 {
+		t.Errorf("requirements = %+v", reqs)
+	}
+	py := ParsePyproject([]byte(`[project]
+name = "x"
+dependencies = ["requests", "stellar-sdk==16.1.1"]
+
+[project.optional-dependencies]
+dev = [
+  "stellar-sdk[aiohttp]>=17,<18",
+]
+
+[tool.poetry.dependencies]
+stellar-sdk = { version = "^16.1", extras = ["aiohttp"] }
+other = { git = "https://example.com/x.git" }
+`))
+	var got []string
+	for _, d := range py {
+		got = append(got, fmt.Sprintf("%d %s %s", d.Line, d.Name, d.Spec))
+	}
+	want := []string{"3 requests ", "3 stellar-sdk ==16.1.1", "7 stellar-sdk >=17,<18", "11 stellar-sdk >=16.1", "12 other @other"}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("pyproject = %q, want %q", got, want)
+	}
+}
+
+func TestParseJavaManifests(t *testing.T) {
+	pom := ParsePom([]byte("<project><properties><v>5.0.0</v></properties>\n<dependencies>\n<dependency><groupId>network.lightsail</groupId><artifactId>stellar-sdk</artifactId><version>${v}</version></dependency>\n<dependency><groupId>a</groupId><artifactId>b</artifactId></dependency></dependencies></project>"))
+	if len(pom) != 2 || pom[0].Coord != "network.lightsail:stellar-sdk" || pom[0].Spec != "5.0.0" || pom[0].Line != 3 || pom[1].Spec != "" {
+		t.Errorf("pom = %+v", pom)
+	}
+	gr := ParseGradle([]byte("implementation 'network.lightsail:stellar-sdk:6.1.0'\n// api(\"network.lightsail:stellar-sdk:1.0.0\")\ncompile group: 'network.lightsail', name: 'stellar-sdk', version: '5.0.0'\n"))
+	if len(gr) != 2 || gr[0].Spec != "6.1.0" || gr[1].Spec != "5.0.0" || gr[1].Line != 3 {
+		t.Errorf("gradle = %+v", gr)
+	}
+	cat := ParseVersionCatalog([]byte("[versions]\ns = \"5.0.0\"\n[libraries]\na = \"network.lightsail:stellar-sdk:6.0.0\"\nb = { group = \"network.lightsail\", name = \"stellar-sdk\", version.ref = \"s\" }\n"))
+	if len(cat) != 2 || cat[0].Spec != "6.0.0" || cat[1].Spec != "5.0.0" || cat[1].Coord != "network.lightsail:stellar-sdk" {
+		t.Errorf("catalog = %+v", cat)
+	}
+	for in, kind := range map[string]SpecKind{"6.0.0": SpecExact, "6.0": SpecExact, "6.+": SpecUnresolved, "[5.0,)": SpecUnresolved, "${v}": SpecUnresolved, "latest.release": SpecUnresolved} {
+		if _, k := ResolveJavaSpec(in); k != kind {
+			t.Errorf("ResolveJavaSpec(%q) = %v, want %v", in, k, kind)
+		}
+	}
+}
+
+func TestPythonJavaMatrix(t *testing.T) {
+	for _, c := range []struct {
+		eco       Ecosystem
+		name, v   string
+		supported bool
+	}{
+		{PyPI, "stellar-sdk", "16.1.1", false},
+		{PyPI, "stellar-sdk", "17.0.0", true},
+		{Maven, "network.lightsail:stellar-sdk", "5.0.0", false},
+		{Maven, "network.lightsail:stellar-sdk", "6.0.0", true},
+	} {
+		a, ok := Assess(c.eco, c.name, must(c.v))
+		if !ok || (a.LedgerXDR == Yes && a.MuxedContract == Yes) != c.supported {
+			t.Errorf("%s %s: %+v", c.name, c.v, a)
+		}
+	}
+}

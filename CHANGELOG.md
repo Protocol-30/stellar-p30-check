@@ -3,6 +3,11 @@
 ## Unreleased
 
 ### Added
+- P30-DEP-001 checks the Python SDK (`stellar-sdk` before 17.0.0) from
+  `requirements*.txt`, `pyproject.toml` (PEP 621 and Poetry), `poetry.lock`,
+  `uv.lock` and `Pipfile.lock`, and the Java SDK
+  (`network.lightsail:stellar-sdk` before 6.0.0) from `pom.xml`,
+  `build.gradle(.kts)` and Gradle version catalogs (evidence E28, E29).
 - Rust source support for the three source rules. P30-ADDR-001 finds
   `Regex::new`/`regex!` address patterns, `starts_with` and `chars().next()`
   prefix checks, letter lists and `matches!`, and `match` arms on

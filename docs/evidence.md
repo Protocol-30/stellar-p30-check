@@ -71,6 +71,17 @@ Markers searched for: Go — `StellarValueTypeStellarValueSignedMs` in
 | E25 | `stellar-strkey` 1.0.0 defines `MUXED_CONTRACT: u8 = 22 << 3; // 'W' prefix` in `src/typ.rs`; 0.0.16 has no muxed-contract type. Releases: 0.0.8 … 0.0.18, 1.0.0, 1.0.1. | https://index.crates.io/st/el/stellar-strkey and https://static.crates.io/crates/stellar-strkey/stellar-strkey-{0.0.16,1.0.0}.crate | Read the index; downloaded and searched both crates |
 | E26 | `soroban-sdk` 29.0.0 and 29.0.1 pin `stellar-xdr =28.0.0` and `stellar-strkey =0.0.16`; 30.0.0-rc.1, 30.0.0 and 30.1.0 pin `stellar-xdr =30.0.0` and `stellar-strkey =1.0.0`. `soroban-env-host` 29.0.2 and older depend on `stellar-strkey ^0.0.13`; 30.0.0 and 30.0.1 on `^1.0.0`. | https://index.crates.io/so/ro/soroban-sdk and https://index.crates.io/so/ro/soroban-env-host | Read the dependency lists in the sparse index |
 
+## Python and Java SDKs (checked 2026-12-23)
+
+| # | Fact | Source (as fetched) | How it was checked |
+|---|------|---------------------|--------------------|
+| E28 | PyPI `stellar-sdk` 17.0.0 (uploaded 2026-10-30) is the first release whose `stellar_sdk/xdr` has `STELLAR_VALUE_SIGNED_MS` and `SC_ADDRESS_TYPE_MUXED_CONTRACT`, and whose `strkey.py` has `encode_muxed_contract`, `decode_muxed_contract` and `is_valid_muxed_contract`. 15.0.0, 16.0.0, 16.1.0 and 16.1.1 have none of them; 17.0.2 and 17.1.0 have all. | https://pypi.org/pypi/stellar-sdk/json and the wheels it lists for each version | Downloaded the wheels and searched the source |
+| E29 | Maven `network.lightsail:stellar-sdk` 6.0.0 (published 2026-10-28) is the first release whose `StellarValueType` has `STELLAR_VALUE_SIGNED_MS` and `STELLAR_VALUE_EMPTY_TX_SET_MS`, whose `SCAddressType` has `SC_ADDRESS_TYPE_MUXED_CONTRACT`, and whose `StrKey` has `encodeMuxedContract`, `decodeMuxedContract` and `isValidMuxedContract`. 4.0.1 and 5.0.0 have none; 6.1.0 has all. | https://repo1.maven.org/maven2/network/lightsail/stellar-sdk/ (metadata and the jars) | Downloaded the jars and read the class constant pools |
+
+The Python and Java SDKs were not run against the real ledgers of E27,
+because their XDR code needs libraries (`xdrlib3`, Gson) that this session
+did not install.
+
 ## Reported by the planning package, not re-verified here
 
 `stellar.org` was unreachable from this session, so these come from the
