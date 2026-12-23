@@ -3,6 +3,11 @@
 ## Unreleased
 
 ### Added
+- A five-check merge gate (docs/merge-gate.md): `malware-scan` (IOC and
+  heuristic scan plus ClamAV), `lint` (gofmt, vet, tidy go.mod, staticcheck,
+  govulncheck), `self-check` (repeatable reports, linear matchers, no high
+  findings on its own source), a single `ci` result, and `auto-merge`, which
+  merges only what a maintainer approved on its latest commit.
 - Issue forms (bug, wrong or missing finding), a pull request checklist,
   Dependabot updates for workflow actions, and docs/maintaining.md (branch
   and tag rulesets, security settings, topics).
