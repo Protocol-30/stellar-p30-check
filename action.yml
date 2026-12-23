@@ -28,7 +28,7 @@ outputs:
     description: Path of the report file written by the scan.
     value: ${{ steps.scan.outputs.report }}
   exit-code:
-    description: "p30check's exit code: 0 clean, 1 gated findings, 2 the scan failed."
+    description: "p30check's exit code (0 clean, 1 gated findings, 2 the scan failed). When the step fails, GitHub does not pass the action's outputs on, so check the step's outcome instead."
     value: ${{ steps.scan.outputs.exit-code }}
 
 runs:

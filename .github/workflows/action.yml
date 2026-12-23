@@ -39,12 +39,11 @@ jobs:
         shell: bash
         env:
           LEGACY_OUTCOME: ${{ steps.legacy.outcome }}
-          LEGACY_CODE: ${{ steps.legacy.outputs.exit-code }}
           MODERN_CODE: ${{ steps.modern.outputs.exit-code }}
           MODERN_REPORT: ${{ steps.modern.outputs.report }}
         run: |
           set -eu
-          echo "legacy: $LEGACY_OUTCOME (exit $LEGACY_CODE); modern: exit $MODERN_CODE"
-          [ "$LEGACY_OUTCOME" = failure ] && [ "$LEGACY_CODE" = 1 ]
+          echo "legacy: $LEGACY_OUTCOME; modern: exit $MODERN_CODE"
+          [ "$LEGACY_OUTCOME" = failure ]
           [ "$MODERN_CODE" = 0 ]
           grep -q '"findings"' "$MODERN_REPORT"

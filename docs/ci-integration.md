@@ -66,7 +66,9 @@ release's `SHA256SUMS` before running it, and never builds from source or
 pipes anything to a shell. It needs only `contents: read`. The report goes
 to the log and the job summary, and its path is the `report` output, so a
 later step can upload it as an artifact. `exit-code` is p30check's exit
-code.
+code when the step passes; when it fails, GitHub does not pass the
+action's outputs on, so use the step's `outcome` (with
+`continue-on-error: true`) to react to a failed gate.
 
 Pin the action to a release tag or, better, a full commit SHA, and pin
 `version` too, so neither can change your build's result without a commit
