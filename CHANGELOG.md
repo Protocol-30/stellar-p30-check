@@ -18,6 +18,9 @@
 - docs/maintaining.md: the daily maintenance procedure and its limits.
 
 ### Fixed
+- The merge gate no longer uses `pull_request_target`, which GitHub now
+  blocks by default in public repositories (every run failed to start). It
+  first sees a new commit when `ci` is requested for it instead.
 - Docs: the file-size ceiling in docs/architecture.md (16 MiB), the exact
   list of findings `--fail-on high` gates on in docs/ci-integration.md, and
   stale "dev" and "once released" wording.

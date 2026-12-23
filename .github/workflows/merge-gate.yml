@@ -3,20 +3,23 @@ name: merge-gate
 # The required `auto-merge` check (see docs/merge-gate.md).
 #
 # Every trigger below runs main's copy of this file, never a pull
-# request's: pull_request_target, issue_comment, workflow_run and schedule
-# all take the workflow from the default branch. The job checks out only
-# the gate's script and settings from main and never checks out or runs
-# pull-request code, so a pull request cannot change how it is judged.
+# request's: issue_comment, workflow_run and schedule all take the workflow
+# from the default branch. There is no pull_request_target trigger: since
+# 2 December 2026 GitHub blocks that event by default in public
+# repositories, and the run fails to start. Instead the gate first sees a
+# new commit when ci is requested for it, a few seconds after the push.
+# The job checks out only the gate's script and settings from main and
+# never checks out or runs pull-request code, so a pull request cannot
+# change how it is judged.
 on:
-  pull_request_target:
-    types: [opened, reopened, synchronize, ready_for_review]
   # A maintainer's "/approve <commit>" comment.
   issue_comment:
     types: [created]
-  # The other required checks finishing.
+  # ci starting on a new commit (the gate's first look, which starts the
+  # clock for a bare "/approve") and the other required checks finishing.
   workflow_run:
     workflows: [ci]
-    types: [completed]
+    types: [requested, completed]
   # Picks up Approve reviews, which no trusted trigger reports at once.
   schedule:
     - cron: "*/10 * * * *"
