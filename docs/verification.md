@@ -90,8 +90,31 @@ Checks:
 - **Self-scan:** `TestSelfScan` scans this repository and requires every finding and file warning to be under `testdata/`. The scanner's own code is clean.
 - **Toolchains:** `go vet`, `go test`, `go test -race` and `go build` pass on Go 1.25.0, 1.26.10 and 1.27.3; CI runs Go oldstable and stable on Ubuntu and macOS.
 
+## Real Testnet ledgers (issue #10)
+
+Four real Testnet ledger headers, fetched once from Horizon on 2026-12-23,
+are in [testdata/ledgers/testnet](../testdata/ledgers/testnet/README.md)
+(evidence E27). They confirm what the rules were built on from the CAP-88
+text and stellar-xdr:
+
+| Ledger | Arm | go-stellar-sdk v0.7.3 | v0.8.0 | @stellar/stellar-sdk 16.3.1 | 17.3.0 |
+|--------|-----|-----------------------|--------|-----------------------------|--------|
+| 5,540,312 (protocol 29) | `SIGNED` | decodes | decodes | not tried | not tried |
+| 5,540,313 (upgrade ledger) | `SIGNED` | decodes | decodes | decodes | decodes |
+| 5,540,314 (first after it) | `SIGNED_MS` | **fails** | decodes | **fails** | decodes |
+| 6,401,940 (2026-12-23) | `SIGNED_MS` | **fails** | decodes | **fails** | decodes |
+
+- The first `_MS` ledger is the one after the upgrade ledger, as CAP-88
+  says (E18).
+- `closeTime` equals `closeTimeMs / 1000` on the `_MS` ledgers.
+- The SDK boundaries match P30-DEP-001: Go before v0.8.0 and JS 16.3.1 are
+  high findings, and those versions really fail on today's Testnet ledgers.
+- `TestRealTestnetLedgersUseMsArms` reads the headers with a hand-written
+  decoder, offline, on every CI run.
+
 ## Not verified
 
 - Behaviour against real repositories other than the SDKs themselves.
-- Ledgers captured from Testnet or Mainnet after Protocol 30 activated (E23 in [evidence.md](evidence.md)). None are in `testdata/` yet; this is Phase 13 work ([#10](https://github.com/Protocol-30/stellar-p30-check/issues/10)).
+- Mainnet ledgers after Protocol 30 activated (E23 in [evidence.md](evidence.md)); only Testnet ledgers are in `testdata/`.
+- A real `W` (muxed-contract) address from either network. None is in `testdata/` yet ([#10](https://github.com/Protocol-30/stellar-p30-check/issues/10)).
 - Windows. CI covers Linux and macOS only ([#12](https://github.com/Protocol-30/stellar-p30-check/issues/12)).
