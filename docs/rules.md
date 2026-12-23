@@ -26,6 +26,11 @@ E10–E14). Two capabilities matter for Protocol 30:
 | `@stellar/stellar-sdk` | before 16.4.0; 17.0.0–17.2.x | 16.4.x | 17.3.0+ |
 | `@stellar/stellar-base` | up to 15.0.0 (latest) | — | — |
 | `stellar-sdk`, `stellar-base` (deprecated unscoped) | up to 13.3.0 / 13.1.0 (latest) | — | — |
+| `stellar-xdr` (Rust) | before 30.0.0 | — | 30.0.0+ |
+| `stellar-strkey` (Rust) | before 1.0.0 (no `W`) | n/a | 1.0.0+ |
+| `soroban-sdk`, `soroban-env-host` (Rust) | before 30.0.0 | — | 30.0.0+ |
+
+The Rust boundaries are rows E24–E26 of [evidence.md](evidence.md).
 
 ### Where versions come from
 
@@ -35,18 +40,29 @@ E10–E14). Two capabilities matter for Protocol 30:
 | `package-lock.json` / `npm-shrinkwrap.json` (lockfileVersion 1–3, workspaces, `npm:` aliases) | high |
 | `package.json` exact pin such as `"16.4.0"` | high |
 | `package.json` range such as `^16.0.0`, `~17.2.0`, `>=16.0.0`, `17.x` — judged at the **lowest** version it allows | low |
+| `Cargo.lock` package that a workspace member depends on directly | high |
+| `Cargo.toml` exact requirement such as `"=30.0.0"` | high |
+| `Cargo.toml` requirement such as `"29"`, `"29.0.1"`, `"^29"`, `"~29.0"`, `">=29"` (Cargo reads a bare version as `^`) — judged at the lowest version it allows | low |
 
 A `package.json` entry is skipped when an npm lockfile in the same folder or
 any parent folder records that package (the lockfile finding covers it).
 `yarn.lock` and `pnpm-lock.yaml` are not read yet; the rule says so with a
 `lockfile-not-parsed` warning and falls back to the range.
 
+For Rust, a `Cargo.toml` entry is skipped when a `Cargo.lock` in the same
+folder or a parent folder records the crate, and a member's
+`{ workspace = true }` entry is judged through the root's
+`[workspace.dependencies]`. From a `Cargo.lock` only crates that a workspace
+member uses directly are reported: `soroban-sdk` pins its own `stellar-xdr`,
+and that copy is part of the `soroban-sdk` finding. `target/` is not scanned.
+
 ### Severity
 
 | Situation | Severity |
 |-----------|----------|
 | No Protocol 30 support | high |
-| Ledger XDR only (`@stellar/stellar-sdk` 16.4.x) | medium |
+| Ledger XDR only (`@stellar/stellar-sdk` 16.4.x), or a strkey crate without `W` (`stellar-strkey` before 1.0.0) | medium |
+| A Soroban contract SDK or host before 30.0.0: tests and simulation follow pre-Protocol 30 rules, but nothing decodes ledgers | medium |
 | Pre-release below the threshold, version newer than the last known release of a frozen package, fork/local `replace`, git/URL/tag spec | info, low confidence |
 
 `--fail-on high` therefore fails a build only for an exact, resolved version

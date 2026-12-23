@@ -1,6 +1,7 @@
 package deps
 
 import (
+	"fmt"
 	"reflect"
 	"sort"
 	"strings"
@@ -299,6 +300,153 @@ func TestResolveSpec(t *testing.T) {
 		v, kind := ResolveSpec(c.spec)
 		if kind != c.kind || (kind != SpecUnresolved && v.String() != c.want) {
 			t.Errorf("ResolveSpec(%q) = %v, %v; want %s, %v", c.spec, v, kind, c.want, c.kind)
+		}
+	}
+}
+
+func TestResolveCargoReq(t *testing.T) {
+	cases := []struct {
+		in   string
+		want string
+		kind SpecKind
+	}{
+		{"30.0.0", "30.0.0", SpecRange},
+		{"29", "29.0.0", SpecRange},
+		{"^29.1", "29.1.0", SpecRange},
+		{"~30.0", "30.0.0", SpecRange},
+		{">=29, <31", "29.0.0", SpecRange},
+		{"=30.1.0", "30.1.0", SpecExact},
+		{"30.0.0-rc.1", "30.0.0-rc.1", SpecRange},
+		{"*", "", SpecUnresolved},
+		{"<31", "", SpecUnresolved},
+		{"=30.0.0, <31", "", SpecUnresolved},
+		{"", "", SpecUnresolved},
+		{"latest", "", SpecUnresolved},
+	}
+	for _, c := range cases {
+		v, kind := ResolveCargoReq(c.in)
+		if kind != c.kind || (kind != SpecUnresolved && v.String() != c.want) {
+			t.Errorf("ResolveCargoReq(%q) = %v, %v; want %s, %v", c.in, v, kind, c.want, c.kind)
+		}
+	}
+}
+
+func TestParseCargoToml(t *testing.T) {
+	src := `[package]
+name = "x" # soroban-sdk = "1.0.0" is not a dependency here
+version = "0.1.0"
+
+[dependencies]
+soroban-sdk = "29.0.1"
+sdk2 = { package = "soroban-sdk", version = "=30.0.0", features = ["a", "b"] }
+local = { path = "../local" }
+"quoted-name" = '1.2'
+inherited = { workspace = true }
+dotted.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+stellar-xdr = "28"
+
+[dependencies.stellar-strkey]
+version = "0.0.16"
+
+[features]
+stellar-xdr = []
+`
+	got, err := ParseCargoToml([]byte(src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var lines []string
+	for _, d := range got {
+		lines = append(lines, fmt.Sprintf("%d %s/%s %s %q %s", d.Line, d.Table, d.Key, d.Name, d.Spec, d.Other))
+	}
+	want := []string{
+		`6 dependencies/soroban-sdk soroban-sdk "29.0.1" `,
+		`7 dependencies/sdk2 soroban-sdk "=30.0.0" `,
+		`8 dependencies/local local "" path`,
+		`9 dependencies/quoted-name quoted-name "1.2" `,
+		`10 dependencies/inherited inherited "" workspace`,
+		`11 dependencies/dotted dotted "" workspace`,
+		`14 target.'cfg(unix)'.dependencies/stellar-xdr stellar-xdr "28" `,
+		`16 dependencies/stellar-strkey stellar-strkey "0.0.16" `,
+	}
+	if !reflect.DeepEqual(lines, want) {
+		t.Errorf("got\n%s\nwant\n%s", strings.Join(lines, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+func TestParseCargoLock(t *testing.T) {
+	src := `version = 4
+
+[[package]]
+name = "app"
+version = "0.1.0"
+dependencies = ["soroban-sdk", "stellar-xdr 30.0.0"]
+
+[[package]]
+name = "soroban-sdk"
+version = "29.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "00"
+dependencies = [
+ "stellar-xdr 28.0.0",
+]
+
+[[package]]
+name = "stellar-xdr"
+version = "28.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+
+[[package]]
+name = "stellar-xdr"
+version = "30.0.0"
+source = "git+https://github.com/stellar/rs-stellar-xdr#abc"
+`
+	pkgs, err := ParseCargoLock([]byte(src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, p := range pkgs {
+		got = append(got, fmt.Sprintf("%d %s %s reg=%v local=%v deps=%v", p.Line, p.Name, p.Version, p.Registry, p.Local, p.Deps))
+	}
+	want := []string{
+		"3 app 0.1.0 reg=false local=true deps=[soroban-sdk stellar-xdr]",
+		"8 soroban-sdk 29.0.1 reg=true local=false deps=[stellar-xdr]",
+		"17 stellar-xdr 28.0.0 reg=true local=false deps=[]",
+		"22 stellar-xdr 30.0.0 reg=false local=false deps=[]",
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+	direct := DirectLockDeps(pkgs)
+	if !direct["soroban-sdk"] || !direct["stellar-xdr"] || direct["app"] {
+		t.Errorf("DirectLockDeps = %v", direct)
+	}
+	if _, err := ParseCargoLock([]byte("not a lockfile")); err == nil {
+		t.Error("want an error for a file with no [[package]] entries")
+	}
+}
+
+func TestRustMatrix(t *testing.T) {
+	cases := []struct {
+		name, version string
+		ledger, muxed Support
+	}{
+		{"stellar-xdr", "28.0.1", No, No},
+		{"stellar-xdr", "30.0.0", Yes, Yes},
+		{"stellar-xdr", "30.0.0-rc.1", Unknown, Unknown},
+		{"stellar-strkey", "0.0.16", NotApplicable, No},
+		{"stellar-strkey", "1.0.0", NotApplicable, Yes},
+		{"soroban-sdk", "29.0.1", No, No},
+		{"soroban-sdk", "30.1.0", Yes, Yes},
+		{"soroban-env-host", "30.0.1", Yes, Yes},
+	}
+	for _, c := range cases {
+		a, ok := Assess(Cargo, c.name, must(c.version))
+		if !ok || a.LedgerXDR != c.ledger || a.MuxedContract != c.muxed {
+			t.Errorf("%s %s: %+v, %v", c.name, c.version, a, ok)
 		}
 	}
 }

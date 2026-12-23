@@ -321,3 +321,19 @@ func TestWalkUnreadableRootIsFatal(t *testing.T) {
 		t.Fatalf("err = %v, want permission error", err)
 	}
 }
+
+func TestClassifyCargoManifests(t *testing.T) {
+	for name, want := range map[string]string{"Cargo.toml": "cargo-toml", "Cargo.lock": "cargo-lock"} {
+		kind, cat, ok := Classify(name)
+		if !ok || kind != want || cat != CategoryManifest {
+			t.Errorf("Classify(%q) = %q, %q, %v", name, kind, cat, ok)
+		}
+	}
+	found := false
+	for _, d := range DefaultIgnoredDirs {
+		found = found || d == "target"
+	}
+	if !found {
+		t.Error("Cargo's target/ build directory should be ignored")
+	}
+}

@@ -27,9 +27,10 @@
 - Static matches are indications. A high-confidence finding is strong
   evidence to review, not proof of breakage; no findings is not proof of
   compatibility.
-- Only Go and JS/TS are in scope. Python, Rust, Java and other SDKs are not
-  inspected.
-- Code in ignored directories (`vendor`, `node_modules`, `dist`, ...),
+- Source rules cover Go and JS/TS only. For Rust, `Cargo.toml` and
+  `Cargo.lock` are read for crate versions (P30-DEP-001), but `.rs` source is
+  not inspected yet. Python, Java and other SDKs are not inspected.
+- Code in ignored directories (`vendor`, `node_modules`, `dist`, `target`, ...),
   symlinked directories, and files over the size limit (16 MiB by default)
   is not inspected. Vendored or bundled copies of an old SDK can therefore be missed.
 - Generated files are recognised only by name (`*.min.js`, `*.d.ts`).

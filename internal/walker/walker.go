@@ -30,6 +30,7 @@ var DefaultIgnoredDirs = []string{
 	"node_modules", "bower_components", "vendor",
 	"dist", "build", "out", "coverage",
 	".next", ".nuxt", ".turbo", ".cache",
+	"target", // Cargo build output
 }
 
 // Category groups file kinds.
@@ -89,6 +90,8 @@ var manifestKinds = map[string]string{
 	"npm-shrinkwrap.json": "npm-lockfile",
 	"yarn.lock":           "yarn-lockfile",
 	"pnpm-lock.yaml":      "pnpm-lockfile",
+	"Cargo.toml":          "cargo-toml",
+	"Cargo.lock":          "cargo-lock",
 }
 
 var sourceKinds = map[string]string{

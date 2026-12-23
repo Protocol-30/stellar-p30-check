@@ -4,8 +4,9 @@ package deps
 type Ecosystem string
 
 const (
-	Go  Ecosystem = "go"
-	NPM Ecosystem = "npm"
+	Go    Ecosystem = "go"
+	NPM   Ecosystem = "npm"
+	Cargo Ecosystem = "cargo"
 )
 
 // Support is whether a package version has a Protocol 30 capability.
@@ -15,6 +16,9 @@ const (
 	Unknown Support = iota
 	No
 	Yes
+	// NotApplicable: the package has nothing to do with this capability,
+	// for example a strkey crate and ledger decoding.
+	NotApplicable
 )
 
 // Assessment is the matrix verdict for one package version.
@@ -24,9 +28,14 @@ type Assessment struct {
 	LedgerXDR Support
 	// MuxedContract: CAP-84 W strkey encode/decode support.
 	MuxedContract Support
-	Basis         string // why, in one sentence
-	Remediation   string
-	References    []string
+	// ContractSDK marks a package that contracts are built and tested
+	// against (soroban-sdk, soroban-env-host) rather than one that tools
+	// use to read the network. An old one is a medium finding: local tests
+	// and simulation follow the old protocol, but nothing decodes ledgers.
+	ContractSDK bool
+	Basis       string // why, in one sentence
+	Remediation string
+	References  []string
 }
 
 // Reference URLs shared by findings.
@@ -36,6 +45,9 @@ const (
 	RefUpgrade     = "https://stellar.org/blog/developers/bell-protocol-30-upgrade-guide"
 	RefGoChangelog = "https://github.com/stellar/go-stellar-sdk/blob/v0.8.0/CHANGELOG.md"
 	RefJSSDK       = "https://www.npmjs.com/package/@stellar/stellar-sdk"
+	RefRustXDR     = "https://crates.io/crates/stellar-xdr"
+	RefRustStrkey  = "https://crates.io/crates/stellar-strkey"
+	RefSorobanSDK  = "https://crates.io/crates/soroban-sdk"
 )
 
 // matrix maps each tracked package to its verdict function. Every version
@@ -50,6 +62,12 @@ var matrix = map[Ecosystem]map[string]func(Version) Assessment{
 		"@stellar/stellar-base": jsBase,
 		"stellar-sdk":           unscoped("stellar-sdk", "13.3.0"),
 		"stellar-base":          unscoped("stellar-base", "13.1.0"),
+	},
+	Cargo: {
+		"stellar-xdr":      rustXDR,
+		"stellar-strkey":   rustStrkey,
+		"soroban-sdk":      sorobanCrate("soroban-sdk"),
+		"soroban-env-host": sorobanCrate("soroban-env-host"),
 	},
 }
 
@@ -156,6 +174,67 @@ func unscoped(name, last string) func(Version) Assessment {
 		}
 		return Assessment{LedgerXDR: No, MuxedContract: No, References: refs,
 			Basis:       name + " is deprecated; its final release (" + last + ") predates Protocol 30",
+			Remediation: fix}
+	}
+}
+
+var (
+	rustXDRFirstP30  = must("30.0.0")
+	rustStrkeyFirstW = must("1.0.0")
+	sorobanFirstP30  = must("30.0.0")
+)
+
+// rustXDR: 30.0.0 is the first stellar-xdr release with the CAP-88
+// StellarValue arms; 28.x carries the CAP-84 MuxedContract arm only behind
+// the non-default cap_0084_muxed_contract feature, and there is no 29.x (E24).
+func rustXDR(v Version) Assessment {
+	refs := []string{RefRustXDR, RefCAP88, RefCAP84}
+	fix := "Upgrade to stellar-xdr 30.0.0 or later."
+	switch {
+	case !v.Less(rustXDRFirstP30):
+		return Assessment{LedgerXDR: Yes, MuxedContract: Yes, References: refs,
+			Basis: "30.0.0 added the CAP-88 ledger close-value arms and the CAP-84 muxed contract address type"}
+	case v.IsPrerelease() && v.Major == 30:
+		return Assessment{LedgerXDR: Unknown, MuxedContract: Unknown, References: refs,
+			Basis: "pre-release of 30.0.0; its Protocol 30 support was not verified", Remediation: fix}
+	}
+	return Assessment{LedgerXDR: No, MuxedContract: No, References: refs,
+		Basis:       "releases before 30.0.0 lack the CAP-88 SignedMs and EmptyTxSetMs ledger close-value arms, so they cannot decode ledger headers closed after the upgrade",
+		Remediation: fix}
+}
+
+// rustStrkey: 1.0.0 is the first stellar-strkey release with the W
+// muxed-contract version byte; 0.0.16 and earlier lack it (E25).
+func rustStrkey(v Version) Assessment {
+	refs := []string{RefRustStrkey, RefCAP84}
+	fix := "Upgrade to stellar-strkey 1.0.0 or later."
+	if !v.Less(rustStrkeyFirstW) {
+		return Assessment{LedgerXDR: NotApplicable, MuxedContract: Yes, References: refs,
+			Basis: "1.0.0 added the W muxed-contract strkey"}
+	}
+	return Assessment{LedgerXDR: NotApplicable, MuxedContract: No, References: refs,
+		Basis:       "releases before 1.0.0 have no W muxed-contract strkey, so they reject CAP-84 addresses",
+		Remediation: fix}
+}
+
+// sorobanCrate: soroban-sdk and soroban-env-host 30.0.0 are the first
+// releases built on stellar-xdr 30.0.0 and stellar-strkey 1.0.0; every 29.x
+// and older release pins stellar-xdr 28.0.0 or older and stellar-strkey
+// 0.0.16 or older (E26).
+func sorobanCrate(name string) func(Version) Assessment {
+	return func(v Version) Assessment {
+		refs := []string{RefSorobanSDK, RefCAP88, RefCAP84, RefUpgrade}
+		fix := "Upgrade to " + name + " 30.0.0 or later, then rebuild and rerun the tests."
+		switch {
+		case !v.Less(sorobanFirstP30):
+			return Assessment{LedgerXDR: Yes, MuxedContract: Yes, ContractSDK: true, References: refs,
+				Basis: "30.0.0 is built on stellar-xdr 30.0.0 and stellar-strkey 1.0.0"}
+		case v.IsPrerelease() && v.Major == 30:
+			return Assessment{LedgerXDR: Unknown, MuxedContract: Unknown, ContractSDK: true, References: refs,
+				Basis: "pre-release of 30.0.0; its Protocol 30 support was not verified", Remediation: fix}
+		}
+		return Assessment{LedgerXDR: No, MuxedContract: No, ContractSDK: true, References: refs,
+			Basis:       "releases before 30.0.0 are built on stellar-xdr 28.0.0 or older and stellar-strkey 0.0.16 or older, so local tests and simulation follow pre-Protocol 30 rules and its strkey code rejects W addresses",
 			Remediation: fix}
 	}
 }

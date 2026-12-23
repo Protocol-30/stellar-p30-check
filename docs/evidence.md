@@ -63,6 +63,14 @@ Markers searched for: Go — `StellarValueTypeStellarValueSignedMs` in
 |---|------|---------------------|--------------------|
 | E23 | Stellar's Software Versions page: "Testnet activated Protocol 30 on November 3, 2026 at 1700 UTC, at ledger 5,540,313" and "Mainnet activated Protocol 30 on November 23, 2026 at 1700 UTC, at ledger 65,633,432". Both list Stellar Core `30.0.0` and XDR `v30.0`. | https://raw.githubusercontent.com/stellar/stellar-docs/main/docs/networks/software-versions.mdx (source of https://developers.stellar.org/docs/networks/software-versions, which this session cannot reach) | Read page source |
 
+## Rust crates (checked 2026-12-23)
+
+| # | Fact | Source (as fetched) | How it was checked |
+|---|------|---------------------|--------------------|
+| E24 | `stellar-xdr` releases 20.0.0 through 28.0.1, then 30.0.0 (there is no 29.x; 0.0.1–0.0.17 are yanked). In 30.0.0 `StellarValueType` has `SignedMs = 3` and `EmptyTxSetMs = 4`, and `ScAddressType` has `MuxedContract = 5`, none behind a feature. In 28.0.1 there is no `SignedMs`/`EmptyTxSetMs`, and `MuxedContract` exists only under the non-default feature `cap_0084_muxed_contract`. 30.0.0 depends on `stellar-strkey ^1.0.0`; 28.0.1 on `^0.0.13`. | https://index.crates.io/st/el/stellar-xdr and https://static.crates.io/crates/stellar-xdr/stellar-xdr-{28.0.1,30.0.0}.crate | Read the sparse index; downloaded both crates and searched `src/generated/` |
+| E25 | `stellar-strkey` 1.0.0 defines `MUXED_CONTRACT: u8 = 22 << 3; // 'W' prefix` in `src/typ.rs`; 0.0.16 has no muxed-contract type. Releases: 0.0.8 … 0.0.18, 1.0.0, 1.0.1. | https://index.crates.io/st/el/stellar-strkey and https://static.crates.io/crates/stellar-strkey/stellar-strkey-{0.0.16,1.0.0}.crate | Read the index; downloaded and searched both crates |
+| E26 | `soroban-sdk` 29.0.0 and 29.0.1 pin `stellar-xdr =28.0.0` and `stellar-strkey =0.0.16`; 30.0.0-rc.1, 30.0.0 and 30.1.0 pin `stellar-xdr =30.0.0` and `stellar-strkey =1.0.0`. `soroban-env-host` 29.0.2 and older depend on `stellar-strkey ^0.0.13`; 30.0.0 and 30.0.1 on `^1.0.0`. | https://index.crates.io/so/ro/soroban-sdk and https://index.crates.io/so/ro/soroban-env-host | Read the dependency lists in the sparse index |
+
 ## Reported by the planning package, not re-verified here
 
 `stellar.org` was unreachable from this session, so these come from the
