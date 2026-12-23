@@ -63,6 +63,12 @@ Markers searched for: Go — `StellarValueTypeStellarValueSignedMs` in
 |---|------|---------------------|--------------------|
 | E23 | Stellar's Software Versions page: "Testnet activated Protocol 30 on November 3, 2026 at 1700 UTC, at ledger 5,540,313" and "Mainnet activated Protocol 30 on November 23, 2026 at 1700 UTC, at ledger 65,633,432". Both list Stellar Core `30.0.0` and XDR `v30.0`. | https://raw.githubusercontent.com/stellar/stellar-docs/main/docs/networks/software-versions.mdx (source of https://developers.stellar.org/docs/networks/software-versions, which this session cannot reach) | Read page source |
 
+## Real Testnet ledgers (checked 2026-12-23)
+
+| # | Fact | Source (as fetched) | How it was checked |
+|---|------|---------------------|--------------------|
+| E27 | Testnet ledger 5,540,312 has header version 29; 5,540,313 (the upgrade ledger) has version 30 and still uses `STELLAR_VALUE_SIGNED`; 5,540,314 and 6,401,940 use `STELLAR_VALUE_SIGNED_MS`, with `closeTime` equal to `closeTimeMs / 1000`. `go-stellar-sdk` v0.7.3 decodes the first two and fails on the other two ("'3' is not a valid StellarValueType enum value"); v0.8.0 decodes all four. `@stellar/stellar-sdk` 16.3.1 fails on the `_MS` ledgers ("unknown StellarValueType member for value 3"); 17.3.0 decodes all of them. | `header_xdr` of https://horizon-testnet.stellar.org/ledgers/{5540312,5540313,5540314,6401940}, saved in [testdata/ledgers/testnet](../testdata/ledgers/testnet/README.md) | Decoded by hand in `internal/rules/realledger_test.go`; decoded with each SDK by a throwaway program outside this repository (`xdr.SafeUnmarshalBase64` into `xdr.LedgerHeader` for Go; `xdr.LedgerHeader.fromXDR` from the published `dist/stellar-sdk.js` for JS) |
+
 ## Reported by the planning package, not re-verified here
 
 `stellar.org` was unreachable from this session, so these come from the
