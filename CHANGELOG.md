@@ -3,6 +3,11 @@
 ## Unreleased
 
 ### Added
+- A five-check merge gate (docs/merge-gate.md): `malware-scan` (IOC and
+  heuristic scan plus ClamAV), `lint` (gofmt, vet, tidy go.mod, staticcheck,
+  govulncheck), `self-check` (repeatable reports, linear matchers, no high
+  findings on its own source), a single `ci` result, and `auto-merge`, which
+  merges only what a maintainer approved on its latest commit.
 - Four real Testnet ledger headers from around the Protocol 30 upgrade
   (testdata/ledgers/testnet, evidence E27) and a test that reads them
   offline. go-stellar-sdk v0.7.3 and @stellar/stellar-sdk 16.3.1 fail to
