@@ -8,6 +8,11 @@
   govulncheck), `self-check` (repeatable reports, linear matchers, no high
   findings on its own source), a single `ci` result, and `auto-merge`, which
   merges only what a maintainer approved on its latest commit.
+- Four real Testnet ledger headers from around the Protocol 30 upgrade
+  (testdata/ledgers/testnet, evidence E27) and a test that reads them
+  offline. go-stellar-sdk v0.7.3 and @stellar/stellar-sdk 16.3.1 fail to
+  decode the ledgers after the upgrade; v0.8.0 and 17.3.0 decode them, as
+  P30-DEP-001 assumes (docs/verification.md).
 - P30-DEP-001 reads Rust manifests: `Cargo.toml` (all dependency tables,
   inline and dotted forms, renamed packages, workspace inheritance) and
   `Cargo.lock`. It checks `stellar-xdr` (30.0.0+), `stellar-strkey` (1.0.0+
