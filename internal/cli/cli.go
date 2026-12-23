@@ -7,9 +7,13 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"os"
+	"path/filepath"
 	"runtime/debug"
 	"strings"
 	"time"
+
+	"github.com/Protocol-30/stellar-p30-check/internal/fix"
 
 	"github.com/Protocol-30/stellar-p30-check/internal/report"
 	"github.com/Protocol-30/stellar-p30-check/internal/rules"
@@ -98,6 +102,8 @@ const usage = `p30check - offline Stellar Protocol 30 compatibility scanner
 
 Usage:
   p30check scan <path> [flags]   scan a local directory
+  p30check fix <path> [--write]  show (or apply) manifest edits that move the
+                                 Stellar SDKs to their first Protocol 30 release
   p30check version               print the version
   p30check help                  show this help
 
@@ -116,6 +122,10 @@ Exit codes:
   2  invalid usage, or the scan could not complete
 
 The scanner reads files only; it never executes scanned code or uses the network.
+"fix" prints the edits by default and changes files only with --write; it edits
+manifests (go.mod, package.json, Cargo.toml, requirements, pyproject.toml,
+pom.xml, Gradle files) and never lockfiles, and lists the command that
+refreshes each lockfile.
 `
 
 func printUsage(w io.Writer) {
@@ -138,6 +148,8 @@ func Run(ctx context.Context, args []string, env Env) int {
 		return ExitOK
 	case "scan":
 		return runScan(ctx, args[1:], env)
+	case "fix":
+		return runFix(args[1:], env)
 	}
 	fmt.Fprintf(env.Stderr, "p30check: unknown command %q\n\n", args[0])
 	printUsage(env.Stderr)
@@ -234,4 +246,76 @@ func parseInterspersed(fset *flag.FlagSet, args []string) ([]string, error) {
 func usageError(env Env, msg string) int {
 	fmt.Fprintf(env.Stderr, "p30check: %s\n\nRun 'p30check help' for usage.\n", msg)
 	return ExitError
+}
+
+func runFix(args []string, env Env) int {
+	fset := flag.NewFlagSet("fix", flag.ContinueOnError)
+	fset.SetOutput(io.Discard)
+	write := fset.Bool("write", false, "")
+	paths, err := parseInterspersed(fset, args)
+	if errors.Is(err, flag.ErrHelp) {
+		printUsage(env.Stdout)
+		return ExitOK
+	}
+	if err != nil {
+		return usageError(env, err.Error())
+	}
+	if len(paths) != 1 {
+		return usageError(env, fmt.Sprintf("fix takes exactly one path, got %d", len(paths)))
+	}
+	res, err := walker.Walk(paths[0], walker.Options{})
+	if err != nil {
+		fmt.Fprintf(env.Stderr, "p30check: fix failed: %v\n", err)
+		return ExitError
+	}
+	read := func(rel string) ([]byte, error) {
+		return os.ReadFile(filepath.Join(res.Root, filepath.FromSlash(rel)))
+	}
+	plan, err := fix.Analyze(res, read)
+	if err != nil {
+		fmt.Fprintf(env.Stderr, "p30check: fix failed: %v\n", err)
+		return ExitError
+	}
+	files := map[string]bool{}
+	for _, e := range plan.Edits {
+		files[e.Path] = true
+	}
+	mode := "dry run; add --write to apply"
+	if *write {
+		mode = "applied"
+	}
+	w := env.Stdout
+	switch {
+	case len(plan.Edits) == 0:
+		fmt.Fprintln(w, "p30check fix: nothing to change automatically")
+	default:
+		fmt.Fprintf(w, "p30check fix: %d edit(s) in %d file(s) (%s)\n", len(plan.Edits), len(files), mode)
+	}
+	for _, e := range plan.Edits {
+		fmt.Fprintf(w, "\n%s:%d  %s %s -> %s\n", e.Path, e.Line, e.Package, e.From, e.To)
+		fmt.Fprintf(w, "  - %s\n  + %s\n", strings.TrimSpace(e.Old), strings.TrimSpace(e.New))
+	}
+	if len(plan.Then) > 0 {
+		fmt.Fprintln(w, "\nThen run:")
+		for _, t := range plan.Then {
+			fmt.Fprintf(w, "  - %s\n", t)
+		}
+	}
+	if len(plan.Notes) > 0 {
+		fmt.Fprintln(w, "\nNot changed:")
+		for _, n := range plan.Notes {
+			loc := n.Path
+			if n.Line > 0 {
+				loc = fmt.Sprintf("%s:%d", n.Path, n.Line)
+			}
+			fmt.Fprintf(w, "  - %s: %s\n", loc, n.Message)
+		}
+	}
+	if *write && len(plan.Edits) > 0 {
+		if err := fix.Apply(res.Root, plan.Edits); err != nil {
+			fmt.Fprintf(env.Stderr, "p30check: fix --write failed: %v\n", err)
+			return ExitError
+		}
+	}
+	return ExitOK
 }

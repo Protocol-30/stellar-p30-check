@@ -11,6 +11,7 @@ import (
 type PyDependency struct {
 	Name string // normalised (PEP 503): lower case, runs of -_. as -
 	Spec string // the version specifier, e.g. ">=16.0,<18" or "==16.1.1"
+	Raw  string // the specifier as written (Poetry's "^16.1" stays "^16.1")
 	Line int
 	From string // "requirements", "pyproject", "poetry"
 }
@@ -41,7 +42,8 @@ func ParseRequirements(data []byte) []PyDependency {
 		if m == nil {
 			continue
 		}
-		out = append(out, PyDependency{Name: NormalizePyName(m[1]), Spec: strings.TrimSpace(m[3]), Line: i + 1, From: "requirements"})
+		spec := strings.TrimSpace(m[3])
+		out = append(out, PyDependency{Name: NormalizePyName(m[1]), Spec: spec, Raw: spec, Line: i + 1, From: "requirements"})
 	}
 	return out
 }
@@ -86,7 +88,8 @@ func ParsePyproject(data []byte) []PyDependency {
 			for _, m := range tomlQuoted.FindAllString(line, -1) {
 				str, _ := tomlString(m)
 				if r := pyReqLine.FindStringSubmatch(str); r != nil {
-					out = append(out, PyDependency{Name: NormalizePyName(r[1]), Spec: strings.TrimSpace(r[3]), Line: i + 1, From: "pyproject"})
+					spec := strings.TrimSpace(r[3])
+					out = append(out, PyDependency{Name: NormalizePyName(r[1]), Spec: spec, Raw: spec, Line: i + 1, From: "pyproject"})
 				}
 			}
 			continue
@@ -99,13 +102,13 @@ func ParsePyproject(data []byte) []PyDependency {
 			d := PyDependency{Name: NormalizePyName(unquoteKey(strings.TrimSpace(key))), Line: i + 1, From: "poetry"}
 			value = strings.TrimSpace(value)
 			if s, ok := tomlString(value); ok {
-				d.Spec = poetrySpec(s)
+				d.Spec, d.Raw = poetrySpec(s), s
 			} else if strings.HasPrefix(value, "{") {
 				f := inlineTable(value)
 				if f["git"] != "" || f["path"] != "" || f["url"] != "" {
 					d.Spec = "@other"
 				} else {
-					d.Spec = poetrySpec(f["version"])
+					d.Spec, d.Raw = poetrySpec(f["version"]), f["version"]
 				}
 			}
 			out = append(out, d)

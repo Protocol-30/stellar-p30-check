@@ -3,6 +3,12 @@
 ## Unreleased
 
 ### Added
+- `p30check fix <path>`: prints the manifest edits that move each Stellar
+  SDK to its first Protocol 30 release (go.mod, package.json, Cargo.toml,
+  requirements, pyproject.toml, pom.xml, Gradle files and catalogs), and
+  applies them with `--write`. Lockfiles are left to the package manager,
+  and the output names the command for each. Upper bounds that exclude the
+  fixed version, aliases, forks and package renames are listed, not edited.
 - P30-DEP-001 checks the Python SDK (`stellar-sdk` before 17.0.0) from
   `requirements*.txt`, `pyproject.toml` (PEP 621 and Poetry), `poetry.lock`,
   `uv.lock` and `Pipfile.lock`, and the Java SDK
