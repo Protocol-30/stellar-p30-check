@@ -18,21 +18,18 @@ change settings or push tags.
    - **Require status checks to pass**, with **Require branches to be up to
      date before merging**. Add these checks (type the name, then pick the
      one from GitHub Actions):
-     - `test (go oldstable, ubuntu-latest)`
-     - `test (go stable, ubuntu-latest)`
-     - `test (go oldstable, macos-latest)`
-     - `test (go stable, macos-latest)`
-     - `release build (snapshot)`
+     - `malware-scan`
+     - `ci`
+     - `lint`
+     - `self-check`
+     - `auto-merge`
 4. **Create**.
 
-These are the job names in `.github/workflows/ci.yml`. If a job or matrix
-entry is renamed, update the ruleset in the same PR, or merges block on a
-check that never reports.
-
-Once the merge gate ([merge-gate.md](merge-gate.md)) is on `main`, replace
-the five checks above with `malware-scan`, `ci`, `lint`, `self-check` and
-`auto-merge`. `ci` already fails when any matrix job or the release build
-fails.
+The first four are job names in `.github/workflows/ci.yml`; `auto-merge` is
+a commit status set by the merge gate ([merge-gate.md](merge-gate.md)). `ci`
+fails when any matrix job or the release build fails, so those jobs are not
+listed separately. If a required job is renamed, update the ruleset in the
+same PR, or merges block on a check that never reports.
 
 Do not require the `release` or `publish` jobs from `release.yml`; they run
 only on tags and manual dispatch.
