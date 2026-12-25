@@ -15,7 +15,7 @@ CLI flags ──> walker ──> rules ──> report.New ──> text | JSON �
 | `internal/scan` | Orchestration: walk, run rules, validate findings, add coverage warnings, build the report. Owns `Limitations`. |
 | `internal/walker` | Root-bound discovery. Stats entries only; never reads contents. |
 | `internal/rules` | `Rule` interface, the shipped rule set (`Default()`) and the rules themselves, including a small JS/TS tokenizer (`jslex.go`) with a bracket index (`jsindex.go`), memoised Go scope checks (`gomentions.go`), and the SDK version resolution shared by P30-DEP-001 and P30-XDR-001 (`sdkuse.go`); Go source is parsed with `go/parser`. |
-| `internal/deps` | `go.mod`, `package.json` and npm lockfile parsers, semver, and the sourced SDK capability table. |
+| `internal/deps` | `go.mod`, `package.json`, npm lockfile, `Cargo.toml` and `Cargo.lock` parsers, semver, and the sourced SDK capability table. |
 | `internal/report` | Versioned report model, sorting, summary, text and JSON renderers. |
 
 ## Walker
@@ -24,10 +24,10 @@ CLI flags ──> walker ──> rules ──> report.New ──> text | JSON �
   Everything below is bounded to that resolved directory.
 - Entries are visited in name order, so results are deterministic.
 - Ignored directories (by name): `.git .hg .svn node_modules bower_components
-  vendor dist build out coverage .next .nuxt .turbo .cache`.
+  vendor dist build out target coverage .next .nuxt .turbo .cache`.
 - Relevant files: `go.mod`, `go.sum`, `go.work`, `package.json`,
   `package-lock.json`, `npm-shrinkwrap.json`, `yarn.lock`, `pnpm-lock.yaml`,
-  `.go .js .jsx .ts .tsx` sources, and `.x` XDR definition files.
+  `Cargo.toml`, `Cargo.lock`, `.go .js .jsx .ts .tsx` sources, and `.x` XDR definition files.
   `*.min.js` and `*.d.ts` are treated as generated and not listed.
 - Symlinks are not followed by default and appear in `skipped`. With
   `--follow-symlinks`, a link to a regular file is included only if its
