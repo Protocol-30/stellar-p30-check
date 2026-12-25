@@ -2,7 +2,7 @@
 
 Each directory is a minimal project for the SDK version check. Package
 names and versions are real published releases (see `docs/evidence.md`
-rows E10-E14); the projects themselves are invented and contain no ledger
+rows E10-E14 and E24-E26); the projects themselves are invented and contain no ledger
 data. Expected results are in `internal/rules/dep_test.go`.
 
 | Directory | Case | Expected |
@@ -19,3 +19,8 @@ data. Expected results are in `internal/rules/dep_test.go`.
 | js-workspace | npm workspace; root lock installs 17.3.0 for `web`, stellar-base 15.0.0 at root | high, high for stellar-base only |
 | js-unresolved | git URL and `npm:...@latest` alias | info, low for each |
 | malformed | truncated package.json and go.mod | manifest-unparsed warnings, no findings |
+| rust-contract-old | soroban-sdk 29.0.1 in Cargo.lock, with its own stellar-xdr 28.0.0 | medium, high on the soroban-sdk entry only |
+| rust-contract-modern | soroban-sdk 30.1.0 in Cargo.lock | no finding |
+| rust-tool-old | `stellar-xdr = { version = "28.0.1" }`, `stellar-strkey = "=0.0.16"`, no lockfile | high, low; medium, high |
+| rust-workspace | `soroban-sdk = "29"` in `[workspace.dependencies]`, member uses `workspace = true` | medium, low on the root only |
+| rust-git | `[dependencies.soroban-sdk]` from git | info, low |

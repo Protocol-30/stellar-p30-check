@@ -76,6 +76,11 @@ func TestDependenciesFixtures(t *testing.T) {
 		{"js-workspace", []string{"package-lock.json:13 high/high"}, nil, "@stellar/stellar-base 15.0.0"},
 		{"js-unresolved", []string{"package.json:5 info/low", "package.json:6 info/low"}, nil, "could not be checked"},
 		{"malformed", nil, []string{"manifest-unparsed:go.mod", "manifest-unparsed:package.json"}, ""},
+		{"rust-contract-old", []string{"Cargo.lock:21 medium/high"}, nil, "soroban-sdk 29.0.1: built for a pre-Protocol 30 Soroban host"},
+		{"rust-contract-modern", nil, nil, ""},
+		{"rust-tool-old", []string{"Cargo.toml:7 high/low", "Cargo.toml:8 medium/high"}, nil, `the requirement "28.0.1" for stellar-xdr allows 28.0.1: no Protocol 30 support`},
+		{"rust-workspace", []string{"Cargo.toml:6 medium/low"}, nil, `the requirement "29" for soroban-sdk allows 29.0.0`},
+		{"rust-git", []string{"Cargo.toml:6 info/low"}, nil, "comes from git"},
 	}
 	for _, c := range cases {
 		t.Run(c.dir, func(t *testing.T) {

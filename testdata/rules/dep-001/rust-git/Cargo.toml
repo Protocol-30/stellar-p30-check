@@ -1,0 +1,8 @@
+[package]
+name = "forked"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies.soroban-sdk]
+git = "https://github.com/example/rs-soroban-sdk"
+branch = "main"

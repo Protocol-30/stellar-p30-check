@@ -1,0 +1,8 @@
+[package]
+name = "ledger-reader"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+stellar-xdr = { version = "28.0.1", features = ["curr", "std"] }
+stellar-strkey = "=0.0.16" # exact pin

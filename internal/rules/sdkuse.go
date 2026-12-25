@@ -51,6 +51,7 @@ func collectSDKUses(ctx context.Context, in Input, ruleID string) ([]sdkUse, []r
 	// decide which package.json entries still need range evaluation.
 	locked := map[string]map[string]bool{} // lockfile dir -> tracked package names
 	unparsedLocks := map[string]string{}   // dir -> yarn.lock / pnpm-lock.yaml
+	cargoLocked := map[string]map[string]bool{}
 	for _, f := range in.Files {
 		switch f.Kind {
 		case "npm-lockfile":
@@ -75,6 +76,43 @@ func collectSDKUses(ctx context.Context, in Input, ruleID string) ([]sdkUse, []r
 				locked[dir][p.Name] = true
 				evidence := fmt.Sprintf("%s installs %s %s at %s", path.Base(f.Path), p.Name, p.Version, p.Location)
 				uses = append(uses, exactUse(deps.NPM, p.Name, p.Version, f.Path, p.Line, lockUseDir(dir, p.Location), evidence))
+			}
+		case "cargo-lock":
+			data, err := in.ReadFile(f.Path)
+			if err != nil {
+				warnUnparsed(f.Path, err)
+				continue
+			}
+			pkgs, err := deps.ParseCargoLock(data)
+			if err != nil {
+				warnUnparsed(f.Path, err)
+				continue
+			}
+			dir := path.Dir(f.Path)
+			direct := deps.DirectLockDeps(pkgs)
+			for _, p := range pkgs {
+				if !deps.Tracked(deps.Cargo, p.Name) {
+					continue
+				}
+				if cargoLocked[dir] == nil {
+					cargoLocked[dir] = map[string]bool{}
+				}
+				cargoLocked[dir][p.Name] = true
+				// Only what a workspace member uses directly is reported:
+				// soroban-sdk pins its own stellar-xdr, and an old copy
+				// there is part of the soroban-sdk finding, not a second one.
+				if !direct[p.Name] || p.Local {
+					continue
+				}
+				evidence := fmt.Sprintf("Cargo.lock resolves %s %s", p.Name, p.Version)
+				if !p.Registry {
+					uses = append(uses, sdkUse{
+						Eco: deps.Cargo, Name: p.Name, Kind: useUnresolved, File: f.Path, Line: p.Line, Dir: dir,
+						Evidence: evidence + " from git", Why: "it comes from a git repository, so the built code is not a crates.io release",
+					})
+					continue
+				}
+				uses = append(uses, exactUse(deps.Cargo, p.Name, p.Version, f.Path, p.Line, dir, evidence))
 			}
 		case "yarn-lockfile", "pnpm-lockfile":
 			unparsedLocks[path.Dir(f.Path)] = path.Base(f.Path)
@@ -102,6 +140,24 @@ func collectSDKUses(ctx context.Context, in Input, ruleID string) ([]sdkUse, []r
 				continue
 			}
 			uses = append(uses, goModUses(f.Path, mod)...)
+		case "cargo-toml":
+			data, err := in.ReadFile(f.Path)
+			if err != nil {
+				warnUnparsed(f.Path, err)
+				continue
+			}
+			declared, err := deps.ParseCargoToml(data)
+			if err != nil {
+				warnUnparsed(f.Path, err)
+				continue
+			}
+			dir := path.Dir(f.Path)
+			for _, d := range declared {
+				if !deps.Tracked(deps.Cargo, d.Name) || d.Other == "workspace" || coveredByLock(cargoLocked, dir, d.Name) {
+					continue
+				}
+				uses = append(uses, cargoSpecUse(f.Path, d))
+			}
 		case "package-json":
 			data, err := in.ReadFile(f.Path)
 			if err != nil {
@@ -242,4 +298,33 @@ func nearestUses(uses []sdkUse, eco deps.Ecosystem, dir string) []sdkUse {
 		}
 		dir = path.Dir(dir)
 	}
+}
+
+func cargoSpecUse(file string, d deps.CargoDependency) sdkUse {
+	u := sdkUse{Eco: deps.Cargo, Name: d.Name, File: file, Line: d.Line, Dir: path.Dir(file)}
+	u.Evidence = fmt.Sprintf("Cargo.toml [%s] declares %s", d.Table, d.Key)
+	if d.Spec != "" {
+		u.Evidence += fmt.Sprintf(" = %q", d.Spec)
+	}
+	if d.Key != d.Name {
+		u.Evidence += " (package " + d.Name + ")"
+	}
+	if d.Other != "" {
+		u.Kind = useUnresolved
+		u.Why = "it comes from " + d.Other + ", so the built code is not a crates.io release"
+		return u
+	}
+	v, kind := deps.ResolveCargoReq(d.Spec)
+	switch kind {
+	case deps.SpecExact:
+		return exactUse(deps.Cargo, d.Name, v.String(), file, d.Line, u.Dir, u.Evidence)
+	case deps.SpecRange:
+		u.Kind, u.Parsed = useRange, v
+		u.Subject = fmt.Sprintf("the requirement %q for %s allows %s", d.Spec, d.Name, v)
+		u.Evidence += "; the resolved version is unknown because no Cargo.lock records it"
+		return u
+	}
+	u.Kind = useUnresolved
+	u.Why = "the version requirement is not one this rule can interpret (wildcard, upper bound only, or several comparators)"
+	return u
 }
