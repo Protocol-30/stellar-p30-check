@@ -70,7 +70,7 @@
       "line": 27,
       "message": "SDK address checks accept G, M, C but not W: muxed-contract addresses (CAP-84) are rejected where muxed and contract addresses are both allowed",
       "evidence": "return strkey.IsValidEd25519PublicKey(s) ||",
-      "remediation": "If this value can be a payment or transfer destination, accept W too: StrKey.isValidMuxedContract (@stellar/stellar-sdk 17.3.0+) or strkey.IsValidMuxedContractAddress (go-stellar-sdk v0.8.0+). W addresses are 69 characters long, like M addresses.",
+      "remediation": "If this value can be a payment or transfer destination, accept W too: StrKey.isValidMuxedContract (@stellar/stellar-sdk 17.3.0+), strkey.IsValidMuxedContractAddress (go-stellar-sdk v0.8.0+) or Strkey::MuxedContract (stellar-strkey 1.0.0+). W addresses are 69 characters long, like M addresses.",
       "references": [
         "https://github.com/stellar/stellar-protocol/blob/master/core/cap-0084.md",
         "https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0023.md",
@@ -116,7 +116,7 @@
       "line": 1,
       "message": "address regex accepts G, M, C but not W: muxed-contract addresses (CAP-84) are rejected where muxed and contract addresses are both allowed",
       "evidence": "const DESTINATION = /^[GMC][A-Z2-7]{55}$/;",
-      "remediation": "If this value can be a payment or transfer destination, accept W too: StrKey.isValidMuxedContract (@stellar/stellar-sdk 17.3.0+) or strkey.IsValidMuxedContractAddress (go-stellar-sdk v0.8.0+). W addresses are 69 characters long, like M addresses.",
+      "remediation": "If this value can be a payment or transfer destination, accept W too: StrKey.isValidMuxedContract (@stellar/stellar-sdk 17.3.0+), strkey.IsValidMuxedContractAddress (go-stellar-sdk v0.8.0+) or Strkey::MuxedContract (stellar-strkey 1.0.0+). W addresses are 69 characters long, like M addresses.",
       "references": [
         "https://github.com/stellar/stellar-protocol/blob/master/core/cap-0084.md",
         "https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0023.md",

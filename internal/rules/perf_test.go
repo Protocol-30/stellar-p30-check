@@ -65,6 +65,12 @@ func TestAdversarialInputsStayLinear(t *testing.T) {
 		"open-braces.js":       strings.Repeat("{", 3*n) + "\n",
 		"unclosed-quotes.js":   strings.Repeat("'", 5*n) + "\n",
 		"many-comparisons.go":  "package p\nimport \"github.com/stellar/go-stellar-sdk/xdr\"\nfunc f(v xdr.StellarValue) {\n" + strings.Repeat("\t_ = v.Ext.V == xdr.StellarValueTypeStellarValueSigned\n", n/5) + "}\n",
+		"nested-match.rs":      strings.Repeat("match a { ScAddress::Contract(_) => ", n/2) + "1" + strings.Repeat(", _ => 0 }", n/2) + "\n",
+		"nested-matches.rs":    strings.Repeat("matches!(", n) + "'G' | 'C'" + strings.Repeat(")", n) + ";\n",
+		"nested-set.rs":        strings.Repeat("s.set(", n) + "env.ledger().timestamp()" + strings.Repeat(", 1)", n) + ";\n",
+		"nested-blocks.rs":     strings.Repeat("fn f() {", n) + "x.starts_with('G') || x.starts_with('C')" + strings.Repeat("}", n) + "\n",
+		"unclosed-raw.rs":      strings.Repeat("r#\"", n) + "\n",
+		"lifetimes.rs":         strings.Repeat("'a ", 3*n) + "\n",
 		"many-prefix-tests.go": "package p\nimport \"strings\"\nfunc f(s string) {\n" + strings.Repeat("\t_ = strings.HasPrefix(s, \"G\") || strings.HasPrefix(s, \"C\")\n", n/5) + "}\n",
 	}
 	for name, body := range cases {

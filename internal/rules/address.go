@@ -43,9 +43,12 @@ func (Addresses) prepare(context.Context, Input) (func(*sourceFile) Output, erro
 			return out
 		}
 		var obs []observation
-		if sf.goAST != nil {
+		switch {
+		case sf.goAST != nil:
 			obs = goAddressObs(sf.fset, sf.goAST)
-		} else {
+		case sf.Kind == "source-rust":
+			obs = rustAddressObs(sf.js)
+		default:
 			obs = jsAddressObs(sf.js)
 		}
 		for _, o := range obs {
@@ -70,7 +73,7 @@ func sourceWarning(p string, err error) report.Warning {
 // isCodeKind reports whether an inventory kind is Go or JS/TS source.
 func isCodeKind(kind string) bool {
 	switch kind {
-	case "source-go", "source-js", "source-jsx", "source-ts", "source-tsx":
+	case "source-go", "source-js", "source-jsx", "source-ts", "source-tsx", "source-rust":
 		return true
 	}
 	return false
@@ -87,6 +90,9 @@ func isTestFile(p string) bool {
 		if strings.Contains(base, marker) {
 			return true
 		}
+	}
+	if strings.HasSuffix(base, ".rs") && (base == "tests.rs" || base == "test.rs" || strings.Contains("/"+p, "/tests/") || strings.Contains("/"+p, "/benches/")) {
+		return true // Rust integration tests and benches; inline #[cfg(test)] items are dropped by the lexer
 	}
 	return strings.Contains("/"+p, "/__tests__/")
 }
@@ -178,6 +184,10 @@ type observation struct {
 	// For type switches: whether a contract and a muxed-contract case are
 	// present, and whether there is a default branch.
 	contractCase, muxedContractCase, hasDefault bool
+	// exhaustive: the language makes a match without a default list every
+	// variant (Rust), so a missing muxed-contract arm fails to compile once
+	// the dependency is upgraded instead of skipping W silently.
+	exhaustive bool
 }
 
 const (
@@ -197,6 +207,12 @@ func (o observation) finding(file string, lines []string) (report.Finding, bool)
 			return report.Finding{}, false
 		}
 		f.Confidence = report.ConfidenceMedium
+		if o.exhaustive && !o.hasDefault {
+			f.Severity, f.Confidence = report.SeverityInfo, report.ConfidenceLow
+			f.Message = "address match handles contract addresses but has no MuxedContract (W, CAP-84) arm; it stops compiling once stellar-xdr or stellar-strkey is upgraded for Protocol 30, so plan the W case then"
+			f.Remediation = "When upgrading to stellar-xdr 30.0.0 or stellar-strkey 1.0.0, add a MuxedContract arm that handles W addresses or returns an explicit error."
+			return f, true
+		}
 		if o.hasDefault {
 			f.Severity = report.SeverityMedium
 			f.Message = "address type switch handles contract addresses but has no muxed-contract (W, CAP-84) case; W addresses reach the default branch"
@@ -204,7 +220,7 @@ func (o observation) finding(file string, lines []string) (report.Finding, bool)
 			f.Severity = report.SeverityHigh
 			f.Message = "address type switch handles contract addresses but has no muxed-contract (W, CAP-84) case and no default, so W addresses are silently skipped"
 		}
-		f.Remediation = "Add a case for the muxed-contract type (Go: xdr.ScAddressTypeScAddressTypeMuxedContract or strkey.VersionByteMuxedContract; JS: scAddressTypeMuxedContract), or return an explicit error for unsupported types."
+		f.Remediation = "Add a case for the muxed-contract type (Go: xdr.ScAddressTypeScAddressTypeMuxedContract or strkey.VersionByteMuxedContract; JS: scAddressTypeMuxedContract; Rust: ScAddress::MuxedContract or Strkey::MuxedContract), or return an explicit error for unsupported types."
 		return f, true
 	}
 
@@ -221,7 +237,7 @@ func (o observation) finding(file string, lines []string) (report.Finding, bool)
 			f.Confidence = report.ConfidenceHigh
 		}
 		f.Message = fmt.Sprintf("%s %s but not W: muxed-contract addresses (CAP-84) are rejected where muxed and contract addresses are both allowed", subject, k)
-		f.Remediation = "If this value can be a payment or transfer destination, accept W too: StrKey.isValidMuxedContract (@stellar/stellar-sdk 17.3.0+) or strkey.IsValidMuxedContractAddress (go-stellar-sdk v0.8.0+). W addresses are 69 characters long, like M addresses."
+		f.Remediation = "If this value can be a payment or transfer destination, accept W too: StrKey.isValidMuxedContract (@stellar/stellar-sdk 17.3.0+), strkey.IsValidMuxedContractAddress (go-stellar-sdk v0.8.0+) or Strkey::MuxedContract (stellar-strkey 1.0.0+). W addresses are 69 characters long, like M addresses."
 		return f, true
 	}
 	f.Severity = report.SeverityInfo
