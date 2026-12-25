@@ -48,3 +48,121 @@ jobs:
           (cd dist && sha256sum -c SHA256SUMS)
           tar -xzf dist/p30check_0.0.0-snapshot_linux_amd64.tar.gz -C "$RUNNER_TEMP"
           "$RUNNER_TEMP/p30check_0.0.0-snapshot_linux_amd64/p30check" version | grep -q "p30check 0.0.0-snapshot"
+
+  # Checks that the gate requires. The matrix and release-build jobs above
+  # keep their names, so the existing ruleset on main keeps working; the new
+  # required checks are malware-scan, lint, self-check and ci (see
+  # docs/merge-gate.md).
+  malware-scan:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Make origin/main available for the protected-files check
+        run: git fetch origin main:refs/remotes/origin/main || true
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: IOC and heuristic scan
+        id: ioc_scan
+        continue-on-error: true
+        run: python3 -I scripts/malware_scan.py
+      - name: Install ClamAV
+        timeout-minutes: 14
+        run: |
+          for attempt in 1 2 3; do
+            if sudo timeout 240 apt-get update -qq \
+              && sudo timeout 240 apt-get install -y clamav clamav-freshclam; then
+              exit 0
+            fi
+            echo "::warning::ClamAV install attempt $attempt failed; retrying"
+            sleep 10
+          done
+          echo "::error::could not install ClamAV after 3 attempts"
+          exit 1
+      - name: Update ClamAV signatures
+        continue-on-error: true
+        run: |
+          sudo systemctl stop clamav-freshclam || true
+          sudo timeout 300 freshclam || true
+      - name: ClamAV scan of tracked files
+        run: |
+          git ls-files -z | xargs -0 clamscan --no-summary --infected > clamscan.log 2>&1 && code=0 || code=$?
+          cat clamscan.log
+          if [ "$code" -eq 1 ]; then
+            echo "::error::ClamAV found an infected file"
+            exit 1
+          elif [ "$code" -eq 2 ]; then
+            echo "::warning::ClamAV errored (for example, no signature database) rather than finding malware. Not blocking on this alone."
+          fi
+      - name: Fail if the IOC or heuristic scan found something
+        if: steps.ioc_scan.outcome == 'failure'
+        run: |
+          echo "::error::IOC or heuristic malware scan failed; see the scan step above."
+          exit 1
+
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+      - name: gofmt
+        run: test -z "$(gofmt -l cmd internal)" || { gofmt -l cmd internal; exit 1; }
+      - name: go vet
+        run: go vet ./...
+      - name: go.mod is tidy and verified
+        run: |
+          go mod verify
+          go mod tidy
+          git diff --exit-code -- go.mod
+      - name: staticcheck
+        run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
+      - name: govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+
+  # The scanner's own promises: reports are byte-for-byte repeatable, it
+  # finds nothing high on its own source, and matchers stay linear on
+  # hostile input.
+  self-check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+      - name: Build
+        run: go build -o "$RUNNER_TEMP/p30check" ./cmd/p30check
+      - name: Linear-time matchers on adversarial input
+        run: go test ./internal/rules -run 'TestAdversarialInputsStayLinear' -count=1
+      - name: Reports are repeatable
+        run: |
+          for dir in testdata/fixtures/*/; do
+            "$RUNNER_TEMP/p30check" scan "$dir" --format json > "$RUNNER_TEMP/a.json" || true
+            "$RUNNER_TEMP/p30check" scan "$dir" --format json > "$RUNNER_TEMP/b.json" || true
+            cmp "$RUNNER_TEMP/a.json" "$RUNNER_TEMP/b.json" || { echo "::error::report for $dir is not repeatable"; exit 1; }
+          done
+      - name: No high-confidence findings on its own source
+        run: |
+          src="$RUNNER_TEMP/self"
+          mkdir -p "$src"
+          git ls-files | grep -v -E '(^|/)testdata/' | tar -cf - -T - | tar -xf - -C "$src"
+          "$RUNNER_TEMP/p30check" scan "$src" --fail-on high
+
+  # One stable check name for the gate to require, whatever the matrix holds.
+  ci:
+    name: ci
+    needs: [test, release-build, malware-scan]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Fail unless every required job succeeded
+        run: |
+          echo "test:          ${{ needs.test.result }}"
+          echo "release-build: ${{ needs.release-build.result }}"
+          echo "malware-scan:  ${{ needs.malware-scan.result }}"
+          for r in "${{ needs.test.result }}" "${{ needs.release-build.result }}" "${{ needs.malware-scan.result }}"; do
+            [ "$r" = "success" ] || { echo "::error::a required job did not succeed"; exit 1; }
+          done

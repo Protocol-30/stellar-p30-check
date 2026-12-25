@@ -3,6 +3,16 @@
 ## Unreleased
 
 ### Added
+- A five-check merge gate (docs/merge-gate.md): `malware-scan` (IOC and
+  heuristic scan plus ClamAV), `lint` (gofmt, vet, tidy go.mod, staticcheck,
+  govulncheck), `self-check` (repeatable reports, linear matchers, no high
+  findings on its own source), a single `ci` result, and `auto-merge`, which
+  merges only what a maintainer approved on its latest commit.
+- Four real Testnet ledger headers from around the Protocol 30 upgrade
+  (testdata/ledgers/testnet, evidence E27) and a test that reads them
+  offline. go-stellar-sdk v0.7.3 and @stellar/stellar-sdk 16.3.1 fail to
+  decode the ledgers after the upgrade; v0.8.0 and 17.3.0 decode them, as
+  P30-DEP-001 assumes (docs/verification.md).
 - Rust source support for the three source rules. P30-ADDR-001 finds
   `Regex::new`/`regex!` address patterns, `starts_with` and `chars().next()`
   prefix checks, letter lists and `matches!`, and `match` arms on
