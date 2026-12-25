@@ -104,7 +104,7 @@ votes went through and Protocol 30 activated on those dates.
 |---------------|--------|
 | Final SEP-23 text for the muxed-contract strkey | P30-ADDR-001 remediation text |
 | Protocol 30 support of npm pre-releases (16.0.0-rc.x, 17.0.0-rc.x) | Reported as "could not be verified" until checked |
-| Community SDKs (Python, Java, Flutter, ...); the Rust crates are covered by E24–E26 | Out of scope for P30-DEP-001 |
+| Community SDKs with no evidence row above (Flutter, .NET, PHP, ...) | Out of scope for P30-DEP-001 |
 
 ## Design assumptions (not facts)
 

@@ -14,7 +14,7 @@ CLI flags ──> walker ──> rules ──> report.New ──> text | JSON �
 | `internal/cli` | Argument parsing (flags before or after the path), usage errors, exit-code policy (`Gated`, `ExitCode`). |
 | `internal/scan` | Orchestration: walk, run rules, validate findings, add coverage warnings, build the report. Owns `Limitations`. |
 | `internal/walker` | Root-bound discovery. Stats entries only; never reads contents. |
-| `internal/rules` | `Rule` interface, the shipped rule set (`Default()`) and the rules themselves, including a small JS/TS tokenizer (`jslex.go`) with a bracket index (`jsindex.go`), memoised Go scope checks (`gomentions.go`), and the SDK version resolution shared by P30-DEP-001 and P30-XDR-001 (`sdkuse.go`); Go source is parsed with `go/parser`. |
+| `internal/rules` | `Rule` interface, the shipped rule set (`Default()`) and the rules themselves, including small JS/TS and Rust tokenizers (`jslex.go`, `rustlex.go`) with a bracket index (`jsindex.go`), memoised Go scope checks (`gomentions.go`), and the SDK version resolution shared by P30-DEP-001 and P30-XDR-001 (`sdkuse.go`); Go source is parsed with `go/parser`. |
 | `internal/deps` | `go.mod`, `package.json`, npm lockfile, `Cargo.toml` and `Cargo.lock` parsers, semver, and the sourced SDK capability table. |
 | `internal/report` | Versioned report model, sorting, summary, text and JSON renderers. |
 
@@ -27,7 +27,8 @@ CLI flags ──> walker ──> rules ──> report.New ──> text | JSON �
   vendor dist build out target coverage .next .nuxt .turbo .cache`.
 - Relevant files: `go.mod`, `go.sum`, `go.work`, `package.json`,
   `package-lock.json`, `npm-shrinkwrap.json`, `yarn.lock`, `pnpm-lock.yaml`,
-  `Cargo.toml`, `Cargo.lock`, `.go .js .jsx .ts .tsx` sources, and `.x` XDR definition files.
+  `Cargo.toml`, `Cargo.lock`, `.go .js .jsx .ts .tsx .rs` sources, and `.x` XDR
+  definition files.
   `*.min.js` and `*.d.ts` are treated as generated and not listed.
 - Symlinks are not followed by default and appear in `skipped`. With
   `--follow-symlinks`, a link to a regular file is included only if its
@@ -47,11 +48,11 @@ CLI flags ──> walker ──> rules ──> report.New ──> text | JSON �
 `rules.CheckAll` runs P30-DEP-001 through its `Check` method and the
 source rules (P30-ADDR-001, P30-XDR-001, P30-TS-001) in one pass over the
 files:
-- each source file is read once and parsed once (`go/parser` for Go; tokens plus a bracket index for JS/TS);
+- each source file is read once and parsed once (`go/parser` for Go; tokens plus a bracket index for JS/TS and Rust);
 - the parsed file is handed to every source rule, then dropped.
 
 Matchers must stay linear in file size on any input:
-- JS/TS lookups (matching bracket, enclosing group, token counts in a range) are O(1) through `jsindex.go`;
+- JS/TS and Rust lookups (matching bracket, enclosing group, token counts in a range) are O(1) through `jsindex.go`;
 - Go per-function checks are memoised (`gomentions.go`).
 
 ## Rules contract

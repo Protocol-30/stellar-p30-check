@@ -15,8 +15,9 @@ Rules run:  4
 ```
 
 - **Inventory** counts the files the rules could look at: manifests and
-  lockfiles (`go.mod`, `package.json`, npm lockfiles; after v0.1.0 also
-  `Cargo.toml` and `Cargo.lock`) and Go, JS/TS and `.x` sources. If it is lower than you expect, check **Skipped**.
+  lockfiles (`go.mod`, `package.json`, npm lockfiles) and Go, JS/TS and
+  `.x` sources. Builds after v0.1.0 also count `Cargo.toml`, `Cargo.lock` and
+  `.rs` sources. If it is lower than you expect, check **Skipped**.
 - **Rules run** is 4 in v0.1.0. A smaller number means a `rules-not-implemented`
   warning explains which rule is missing.
 
