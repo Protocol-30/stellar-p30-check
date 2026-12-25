@@ -71,6 +71,12 @@ Markers searched for: Go — `StellarValueTypeStellarValueSignedMs` in
 | E25 | `stellar-strkey` 1.0.0 defines `MUXED_CONTRACT: u8 = 22 << 3; // 'W' prefix` in `src/typ.rs`; 0.0.16 has no muxed-contract type. Releases: 0.0.8 … 0.0.18, 1.0.0, 1.0.1. | https://index.crates.io/st/el/stellar-strkey and https://static.crates.io/crates/stellar-strkey/stellar-strkey-{0.0.16,1.0.0}.crate | Read the index; downloaded and searched both crates |
 | E26 | `soroban-sdk` 29.0.0 and 29.0.1 pin `stellar-xdr =28.0.0` and `stellar-strkey =0.0.16`; 30.0.0-rc.1, 30.0.0 and 30.1.0 pin `stellar-xdr =30.0.0` and `stellar-strkey =1.0.0`. `soroban-env-host` 29.0.2 and older depend on `stellar-strkey ^0.0.13`; 30.0.0 and 30.0.1 on `^1.0.0`. | https://index.crates.io/so/ro/soroban-sdk and https://index.crates.io/so/ro/soroban-env-host | Read the dependency lists in the sparse index |
 
+## Real Testnet ledgers (checked 2026-12-23)
+
+| # | Fact | Source (as fetched) | How it was checked |
+|---|------|---------------------|--------------------|
+| E27 | Testnet ledger 5,540,312 has header version 29; 5,540,313 (the upgrade ledger) has version 30 and still uses `STELLAR_VALUE_SIGNED`; 5,540,314 and 6,401,940 use `STELLAR_VALUE_SIGNED_MS`, with `closeTime` equal to `closeTimeMs / 1000`. `go-stellar-sdk` v0.7.3 decodes the first two and fails on the other two ("'3' is not a valid StellarValueType enum value"); v0.8.0 decodes all four. `@stellar/stellar-sdk` 16.3.1 fails on the `_MS` ledgers ("unknown StellarValueType member for value 3"); 17.3.0 decodes all of them. | `header_xdr` of https://horizon-testnet.stellar.org/ledgers/{5540312,5540313,5540314,6401940}, saved in [testdata/ledgers/testnet](../testdata/ledgers/testnet/README.md) | Decoded by hand in `internal/rules/realledger_test.go`; decoded with each SDK by a throwaway program outside this repository (`xdr.SafeUnmarshalBase64` into `xdr.LedgerHeader` for Go; `xdr.LedgerHeader.fromXDR` from the published `dist/stellar-sdk.js` for JS) |
+
 ## Python and Java SDKs (checked 2026-12-23)
 
 | # | Fact | Source (as fetched) | How it was checked |
