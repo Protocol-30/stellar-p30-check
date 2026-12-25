@@ -27,3 +27,8 @@ in `internal/rules/address_test.go`.
 | js-w-same-function, go-w-same-function | G, M, C branch with W handled in the same function | none |
 | go-lookalike | same names from non-Stellar packages | none |
 | go-broken | syntax error | `source-unparsed` warning |
+| rust-regex | `Regex::new(r"^[GMC][A-Z2-7]{55,68}$")` | high/high |
+| rust-prefix | `starts_with('G') \|\| starts_with('M') \|\| starts_with("C")`; `matches!(.., Some('G' \| 'C'))` | high/medium; info/low |
+| rust-match | `match` on `ScAddress` with `_`; exhaustive `match` with no `MuxedContract` | medium/medium; info/low |
+| rust-modern | `W` in the regex, `Strkey::MuxedContract` arm, a C-only invoked-contract check | none |
+| rust-tests | narrow checks inside `#[cfg(test)]` and `tests/` | none (skipped) |

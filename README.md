@@ -71,7 +71,7 @@ Full outputs: [testdata/golden/](testdata/golden/).
 Versions are read from `go.mod`, `package-lock.json` / `npm-shrinkwrap.json`,
 `package.json`, `Cargo.lock` and `Cargo.toml`.
 
-It also reads Go and JS/TS source for address checks that accept contract
+It also reads Go, JS/TS and Rust source for address checks that accept contract
 (`C`) and muxed (`M`) addresses but not `W`: regexes such as
 `/^[GMC][A-Z2-7]{55}$/`, combined `StrKey.isValid*` calls, prefix checks,
 and `SCAddress` type switches with no muxed-contract case.

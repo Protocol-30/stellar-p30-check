@@ -34,7 +34,7 @@ Findings (8): 7 high, 1 medium, 0 info
   [high severity, high confidence] P30-ADDR-001 indexer/ledger.go:27
       SDK address checks accept G, M, C but not W: muxed-contract addresses (CAP-84) are rejected where muxed and contract addresses are both allowed
       evidence: return strkey.IsValidEd25519PublicKey(s) ||
-      fix:      If this value can be a payment or transfer destination, accept W too: StrKey.isValidMuxedContract (@stellar/stellar-sdk 17.3.0+) or strkey.IsValidMuxedContractAddress (go-stellar-sdk v0.8.0+). W addresses are 69 characters long, like M addresses.
+      fix:      If this value can be a payment or transfer destination, accept W too: StrKey.isValidMuxedContract (@stellar/stellar-sdk 17.3.0+), strkey.IsValidMuxedContractAddress (go-stellar-sdk v0.8.0+) or Strkey::MuxedContract (stellar-strkey 1.0.0+). W addresses are 69 characters long, like M addresses.
       ref:      https://github.com/stellar/stellar-protocol/blob/master/core/cap-0084.md
       ref:      https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0023.md
       ref:      https://stellar.org/blog/developers/bell-protocol-30-upgrade-guide
@@ -56,7 +56,7 @@ Findings (8): 7 high, 1 medium, 0 info
   [high severity, high confidence] P30-ADDR-001 web/src/send.ts:1
       address regex accepts G, M, C but not W: muxed-contract addresses (CAP-84) are rejected where muxed and contract addresses are both allowed
       evidence: const DESTINATION = /^[GMC][A-Z2-7]{55}$/;
-      fix:      If this value can be a payment or transfer destination, accept W too: StrKey.isValidMuxedContract (@stellar/stellar-sdk 17.3.0+) or strkey.IsValidMuxedContractAddress (go-stellar-sdk v0.8.0+). W addresses are 69 characters long, like M addresses.
+      fix:      If this value can be a payment or transfer destination, accept W too: StrKey.isValidMuxedContract (@stellar/stellar-sdk 17.3.0+), strkey.IsValidMuxedContractAddress (go-stellar-sdk v0.8.0+) or Strkey::MuxedContract (stellar-strkey 1.0.0+). W addresses are 69 characters long, like M addresses.
       ref:      https://github.com/stellar/stellar-protocol/blob/master/core/cap-0084.md
       ref:      https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0023.md
       ref:      https://stellar.org/blog/developers/bell-protocol-30-upgrade-guide

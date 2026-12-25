@@ -21,7 +21,12 @@ func isClose(t jsToken) bool {
 }
 
 func newJSFile(src []byte) *jsFile {
-	toks := jsTokenize(src)
+	return indexTokens(jsTokenize(src))
+}
+
+// indexTokens builds the bracket index over a token stream. The Rust lexer
+// produces the same token kinds, so Rust files share these matchers.
+func indexTokens(toks []jsToken) *jsFile {
 	n := len(toks)
 	f := &jsFile{
 		toks: toks, match: make([]int, n), encl: make([]int, n),
