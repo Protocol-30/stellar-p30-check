@@ -86,8 +86,8 @@ func ParseVersionCatalog(data []byte) []JavaDependency {
 	versions := map[string]string{}
 	table := ""
 	type pending struct {
-		coord, ref string
-		d          JavaDependency
+		ref string
+		d   JavaDependency
 	}
 	var libs []pending
 	for i, raw := range strings.Split(string(data), "\n") {
