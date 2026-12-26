@@ -13,6 +13,16 @@
   applies them with `--write`. Lockfiles are left to the package manager,
   and the output names the command for each. Upper bounds that exclude the
   fixed version, aliases, forks and package renames are listed, not edited.
+- A five-check merge gate (docs/merge-gate.md): `malware-scan` (IOC and
+  heuristic scan plus ClamAV), `lint` (gofmt, vet, tidy go.mod, staticcheck,
+  govulncheck), `self-check` (repeatable reports, linear matchers, no high
+  findings on its own source), a single `ci` result, and `auto-merge`, which
+  merges only what a maintainer approved on its latest commit.
+- Four real Testnet ledger headers from around the Protocol 30 upgrade
+  (testdata/ledgers/testnet, evidence E27) and a test that reads them
+  offline. go-stellar-sdk v0.7.3 and @stellar/stellar-sdk 16.3.1 fail to
+  decode the ledgers after the upgrade; v0.8.0 and 17.3.0 decode them, as
+  P30-DEP-001 assumes (docs/verification.md).
 - P30-DEP-001 checks the Python SDK (`stellar-sdk` before 17.0.0) from
   `requirements*.txt`, `pyproject.toml` (PEP 621 and Poetry), `poetry.lock`,
   `uv.lock` and `Pipfile.lock`, and the Java SDK

@@ -29,6 +29,11 @@ These are the job names in `.github/workflows/ci.yml`. If a job or matrix
 entry is renamed, update the ruleset in the same PR, or merges block on a
 check that never reports.
 
+Once the merge gate ([merge-gate.md](merge-gate.md)) is on `main`, replace
+the five checks above with `malware-scan`, `ci`, `lint`, `self-check` and
+`auto-merge`. `ci` already fails when any matrix job or the release build
+fails.
+
 Do not require the `release` or `publish` jobs from `release.yml`; they run
 only on tags and manual dispatch.
 
