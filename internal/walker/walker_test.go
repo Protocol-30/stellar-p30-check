@@ -321,3 +321,32 @@ func TestWalkUnreadableRootIsFatal(t *testing.T) {
 		t.Fatalf("err = %v, want permission error", err)
 	}
 }
+
+func TestClassifyCargoManifests(t *testing.T) {
+	for name, want := range map[string]string{"Cargo.toml": "cargo-toml", "Cargo.lock": "cargo-lock"} {
+		kind, cat, ok := Classify(name)
+		if !ok || kind != want || cat != CategoryManifest {
+			t.Errorf("Classify(%q) = %q, %q, %v", name, kind, cat, ok)
+		}
+	}
+	found := false
+	for _, d := range DefaultIgnoredDirs {
+		found = found || d == "target"
+	}
+	if !found {
+		t.Error("Cargo's target/ build directory should be ignored")
+	}
+}
+
+func TestClassifyPythonJavaManifests(t *testing.T) {
+	for name, want := range map[string]string{
+		"requirements.txt": "py-requirements", "requirements-dev.txt": "py-requirements",
+		"pyproject.toml": "pyproject", "poetry.lock": "py-lockfile", "uv.lock": "py-lockfile",
+		"Pipfile.lock": "pipfile-lock", "pom.xml": "maven-pom", "build.gradle.kts": "gradle-build",
+		"libs.versions.toml": "gradle-catalog",
+	} {
+		if kind, cat, ok := Classify(name); !ok || kind != want || cat != CategoryManifest {
+			t.Errorf("Classify(%q) = %q, %q, %v", name, kind, cat, ok)
+		}
+	}
+}

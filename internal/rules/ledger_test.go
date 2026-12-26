@@ -84,6 +84,8 @@ func TestLedgerXDRFixtures(t *testing.T) {
 		{"js-value-switch", []string{"arm.ts:4 medium/medium"}, nil, "reach the default branch"},
 		{"xdr-defs-pre-cap88", []string{"Stellar-contract.x:188 medium/low", "Stellar-ledger.x:13 high/high"}, nil, "only inside an #ifdef block"},
 		{"xdr-defs-curr", nil, nil, ""},
+		{"rust-legacy-decoder", []string{"src/main.rs:5 high/high", "src/main.rs:6 medium/medium"}, nil, "decodes LedgerHeader::from_xdr_base64 with stellar-xdr 28.0.1"},
+		{"rust-modern-decoder", nil, nil, ""},
 	})
 }
 

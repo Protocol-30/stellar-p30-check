@@ -1,6 +1,7 @@
 package deps
 
 import (
+	"fmt"
 	"reflect"
 	"sort"
 	"strings"
@@ -299,6 +300,245 @@ func TestResolveSpec(t *testing.T) {
 		v, kind := ResolveSpec(c.spec)
 		if kind != c.kind || (kind != SpecUnresolved && v.String() != c.want) {
 			t.Errorf("ResolveSpec(%q) = %v, %v; want %s, %v", c.spec, v, kind, c.want, c.kind)
+		}
+	}
+}
+
+func TestResolveCargoReq(t *testing.T) {
+	cases := []struct {
+		in   string
+		want string
+		kind SpecKind
+	}{
+		{"30.0.0", "30.0.0", SpecRange},
+		{"29", "29.0.0", SpecRange},
+		{"^29.1", "29.1.0", SpecRange},
+		{"~30.0", "30.0.0", SpecRange},
+		{">=29, <31", "29.0.0", SpecRange},
+		{"=30.1.0", "30.1.0", SpecExact},
+		{"30.0.0-rc.1", "30.0.0-rc.1", SpecRange},
+		{"*", "", SpecUnresolved},
+		{"<31", "", SpecUnresolved},
+		{"=30.0.0, <31", "", SpecUnresolved},
+		{"", "", SpecUnresolved},
+		{"latest", "", SpecUnresolved},
+	}
+	for _, c := range cases {
+		v, kind := ResolveCargoReq(c.in)
+		if kind != c.kind || (kind != SpecUnresolved && v.String() != c.want) {
+			t.Errorf("ResolveCargoReq(%q) = %v, %v; want %s, %v", c.in, v, kind, c.want, c.kind)
+		}
+	}
+}
+
+func TestParseCargoToml(t *testing.T) {
+	src := `[package]
+name = "x" # soroban-sdk = "1.0.0" is not a dependency here
+version = "0.1.0"
+
+[dependencies]
+soroban-sdk = "29.0.1"
+sdk2 = { package = "soroban-sdk", version = "=30.0.0", features = ["a", "b"] }
+local = { path = "../local" }
+"quoted-name" = '1.2'
+inherited = { workspace = true }
+dotted.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+stellar-xdr = "28"
+
+[dependencies.stellar-strkey]
+version = "0.0.16"
+
+[features]
+stellar-xdr = []
+`
+	got, err := ParseCargoToml([]byte(src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var lines []string
+	for _, d := range got {
+		lines = append(lines, fmt.Sprintf("%d %s/%s %s %q %s", d.Line, d.Table, d.Key, d.Name, d.Spec, d.Other))
+	}
+	want := []string{
+		`6 dependencies/soroban-sdk soroban-sdk "29.0.1" `,
+		`7 dependencies/sdk2 soroban-sdk "=30.0.0" `,
+		`8 dependencies/local local "" path`,
+		`9 dependencies/quoted-name quoted-name "1.2" `,
+		`10 dependencies/inherited inherited "" workspace`,
+		`11 dependencies/dotted dotted "" workspace`,
+		`14 target.'cfg(unix)'.dependencies/stellar-xdr stellar-xdr "28" `,
+		`16 dependencies/stellar-strkey stellar-strkey "0.0.16" `,
+	}
+	if !reflect.DeepEqual(lines, want) {
+		t.Errorf("got\n%s\nwant\n%s", strings.Join(lines, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+func TestParseCargoLock(t *testing.T) {
+	src := `version = 4
+
+[[package]]
+name = "app"
+version = "0.1.0"
+dependencies = ["soroban-sdk", "stellar-xdr 30.0.0"]
+
+[[package]]
+name = "soroban-sdk"
+version = "29.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "00"
+dependencies = [
+ "stellar-xdr 28.0.0",
+]
+
+[[package]]
+name = "stellar-xdr"
+version = "28.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+
+[[package]]
+name = "stellar-xdr"
+version = "30.0.0"
+source = "git+https://github.com/stellar/rs-stellar-xdr#abc"
+`
+	pkgs, err := ParseCargoLock([]byte(src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, p := range pkgs {
+		got = append(got, fmt.Sprintf("%d %s %s reg=%v local=%v deps=%v", p.Line, p.Name, p.Version, p.Registry, p.Local, p.Deps))
+	}
+	want := []string{
+		"3 app 0.1.0 reg=false local=true deps=[soroban-sdk stellar-xdr]",
+		"8 soroban-sdk 29.0.1 reg=true local=false deps=[stellar-xdr]",
+		"17 stellar-xdr 28.0.0 reg=true local=false deps=[]",
+		"22 stellar-xdr 30.0.0 reg=false local=false deps=[]",
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+	direct := DirectLockDeps(pkgs)
+	if !direct["soroban-sdk"] || !direct["stellar-xdr"] || direct["app"] {
+		t.Errorf("DirectLockDeps = %v", direct)
+	}
+	if _, err := ParseCargoLock([]byte("not a lockfile")); err == nil {
+		t.Error("want an error for a file with no [[package]] entries")
+	}
+}
+
+func TestRustMatrix(t *testing.T) {
+	cases := []struct {
+		name, version string
+		ledger, muxed Support
+	}{
+		{"stellar-xdr", "28.0.1", No, No},
+		{"stellar-xdr", "30.0.0", Yes, Yes},
+		{"stellar-xdr", "30.0.0-rc.1", Unknown, Unknown},
+		{"stellar-strkey", "0.0.16", NotApplicable, No},
+		{"stellar-strkey", "1.0.0", NotApplicable, Yes},
+		{"soroban-sdk", "29.0.1", No, No},
+		{"soroban-sdk", "30.1.0", Yes, Yes},
+		{"soroban-env-host", "30.0.1", Yes, Yes},
+	}
+	for _, c := range cases {
+		a, ok := Assess(Cargo, c.name, must(c.version))
+		if !ok || a.LedgerXDR != c.ledger || a.MuxedContract != c.muxed {
+			t.Errorf("%s %s: %+v, %v", c.name, c.version, a, ok)
+		}
+	}
+}
+
+func TestResolvePySpec(t *testing.T) {
+	cases := []struct {
+		in   string
+		want string
+		kind SpecKind
+	}{
+		{"==16.1.1", "16.1.1", SpecExact},
+		{"===17.0.0", "17.0.0", SpecExact},
+		{">=16.0,<18", "16.0.0", SpecRange},
+		{"~=17.0", "17.0.0", SpecRange},
+		{"==17.*", "17.0.0", SpecRange},
+		{"<18", "", SpecUnresolved},
+		{"", "", SpecUnresolved},
+		{"==17.0.0b0", "17.0.0-b.0", SpecExact},
+	}
+	for _, c := range cases {
+		v, kind := ResolvePySpec(c.in)
+		if kind != c.kind || (kind != SpecUnresolved && v.String() != c.want) {
+			t.Errorf("ResolvePySpec(%q) = %v, %v; want %s, %v", c.in, v, kind, c.want, c.kind)
+		}
+	}
+	if v, _ := ResolvePySpec("==17.0.0b0"); !v.Less(must("17.0.0")) {
+		t.Error("17.0.0b0 should order before 17.0.0")
+	}
+}
+
+func TestParsePythonManifests(t *testing.T) {
+	reqs := ParseRequirements([]byte("-r base.txt\n# c\nStellar_SDK[aiohttp] >= 16.0 ; python_version > '3.8'\ngit+https://x/y\n"))
+	if len(reqs) != 1 || reqs[0].Name != "stellar-sdk" || reqs[0].Spec != ">= 16.0" || reqs[0].Line != 3 {
+		t.Errorf("requirements = %+v", reqs)
+	}
+	py := ParsePyproject([]byte(`[project]
+name = "x"
+dependencies = ["requests", "stellar-sdk==16.1.1"]
+
+[project.optional-dependencies]
+dev = [
+  "stellar-sdk[aiohttp]>=17,<18",
+]
+
+[tool.poetry.dependencies]
+stellar-sdk = { version = "^16.1", extras = ["aiohttp"] }
+other = { git = "https://example.com/x.git" }
+`))
+	var got []string
+	for _, d := range py {
+		got = append(got, fmt.Sprintf("%d %s %s", d.Line, d.Name, d.Spec))
+	}
+	want := []string{"3 requests ", "3 stellar-sdk ==16.1.1", "7 stellar-sdk >=17,<18", "11 stellar-sdk >=16.1", "12 other @other"}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("pyproject = %q, want %q", got, want)
+	}
+}
+
+func TestParseJavaManifests(t *testing.T) {
+	pom := ParsePom([]byte("<project><properties><v>5.0.0</v></properties>\n<dependencies>\n<dependency><groupId>network.lightsail</groupId><artifactId>stellar-sdk</artifactId><version>${v}</version></dependency>\n<dependency><groupId>a</groupId><artifactId>b</artifactId></dependency></dependencies></project>"))
+	if len(pom) != 2 || pom[0].Coord != "network.lightsail:stellar-sdk" || pom[0].Spec != "5.0.0" || pom[0].Line != 3 || pom[1].Spec != "" {
+		t.Errorf("pom = %+v", pom)
+	}
+	gr := ParseGradle([]byte("implementation 'network.lightsail:stellar-sdk:6.1.0'\n// api(\"network.lightsail:stellar-sdk:1.0.0\")\ncompile group: 'network.lightsail', name: 'stellar-sdk', version: '5.0.0'\n"))
+	if len(gr) != 2 || gr[0].Spec != "6.1.0" || gr[1].Spec != "5.0.0" || gr[1].Line != 3 {
+		t.Errorf("gradle = %+v", gr)
+	}
+	cat := ParseVersionCatalog([]byte("[versions]\ns = \"5.0.0\"\n[libraries]\na = \"network.lightsail:stellar-sdk:6.0.0\"\nb = { group = \"network.lightsail\", name = \"stellar-sdk\", version.ref = \"s\" }\n"))
+	if len(cat) != 2 || cat[0].Spec != "6.0.0" || cat[1].Spec != "5.0.0" || cat[1].Coord != "network.lightsail:stellar-sdk" {
+		t.Errorf("catalog = %+v", cat)
+	}
+	for in, kind := range map[string]SpecKind{"6.0.0": SpecExact, "6.0": SpecExact, "6.+": SpecUnresolved, "[5.0,)": SpecUnresolved, "${v}": SpecUnresolved, "latest.release": SpecUnresolved} {
+		if _, k := ResolveJavaSpec(in); k != kind {
+			t.Errorf("ResolveJavaSpec(%q) = %v, want %v", in, k, kind)
+		}
+	}
+}
+
+func TestPythonJavaMatrix(t *testing.T) {
+	for _, c := range []struct {
+		eco       Ecosystem
+		name, v   string
+		supported bool
+	}{
+		{PyPI, "stellar-sdk", "16.1.1", false},
+		{PyPI, "stellar-sdk", "17.0.0", true},
+		{Maven, "network.lightsail:stellar-sdk", "5.0.0", false},
+		{Maven, "network.lightsail:stellar-sdk", "6.0.0", true},
+	} {
+		a, ok := Assess(c.eco, c.name, must(c.v))
+		if !ok || (a.LedgerXDR == Yes && a.MuxedContract == Yes) != c.supported {
+			t.Errorf("%s %s: %+v", c.name, c.v, a)
 		}
 	}
 }

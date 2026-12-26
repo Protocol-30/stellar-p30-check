@@ -112,6 +112,21 @@ text and stellar-xdr:
 - `TestRealTestnetLedgersUseMsArms` reads the headers with a hand-written
   decoder, offline, on every CI run.
 
+## Rust crates
+
+`p30check scan` on the unpacked crates from E24 and E25 (2026-12-23):
+
+| Crate | Findings |
+|-------|----------|
+| stellar-xdr 28.0.1 | 4: its `Cargo.lock` resolves stellar-strkey 0.0.13 (medium), and three `ScAddress` matches in `src/str.rs` with no `MuxedContract` arm (info) |
+| stellar-xdr 30.0.0 | 0 |
+| stellar-strkey 0.0.16 | 2: `Strkey` matches with no `MuxedContract` arm (info) |
+| stellar-strkey 1.0.0 | 0 |
+
+Each scan took under half a second. The hostile-input test covers nested
+`match`, `matches!`, `.set(` and blocks, unclosed raw strings and
+lifetimes.
+
 ## Not verified
 
 - Behaviour against real repositories other than the SDKs themselves.

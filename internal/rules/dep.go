@@ -43,7 +43,7 @@ func (Dependencies) Check(ctx context.Context, in Input) (Output, error) {
 				out.Findings = append(out.Findings, f)
 			}
 		case useUnresolved:
-			out.Findings = append(out.Findings, unresolvedFinding(u.Name, u.File, u.Line, u.Evidence, u.Why))
+			out.Findings = append(out.Findings, unresolvedFinding(u.Eco, u.Name, u.File, u.Line, u.Evidence, u.Why))
 		}
 	}
 	return out, nil
@@ -56,9 +56,16 @@ func fromAssessment(a deps.Assessment, subject string, conf report.Confidence, f
 		RuleID: DependenciesID, Confidence: conf, Path: file, Line: line,
 		Evidence: evidence, Remediation: a.Remediation, References: a.References,
 	}
+	ledgerOK := a.LedgerXDR == deps.Yes || a.LedgerXDR == deps.NotApplicable
 	switch {
-	case a.LedgerXDR == deps.Yes && a.MuxedContract == deps.Yes:
+	case ledgerOK && a.MuxedContract == deps.Yes:
 		return report.Finding{}, false
+	case a.ContractSDK && a.LedgerXDR == deps.No:
+		f.Severity = report.SeverityMedium
+		f.Message = fmt.Sprintf("%s: built for a pre-Protocol 30 Soroban host; %s", subject, a.Basis)
+	case a.LedgerXDR == deps.NotApplicable && a.MuxedContract == deps.No:
+		f.Severity = report.SeverityMedium
+		f.Message = fmt.Sprintf("%s: cannot handle W muxed-contract addresses (CAP-84); %s", subject, a.Basis)
 	case a.LedgerXDR == deps.No:
 		f.Severity = report.SeverityHigh
 		f.Message = fmt.Sprintf("%s: no Protocol 30 support; %s", subject, a.Basis)
@@ -73,12 +80,21 @@ func fromAssessment(a deps.Assessment, subject string, conf report.Confidence, f
 	return f, true
 }
 
-func unresolvedFinding(name, file string, line int, evidence, why string) report.Finding {
+func unresolvedFinding(eco deps.Ecosystem, name, file string, line int, evidence, why string) report.Finding {
+	fix := "Confirm the resolved version supports Protocol 30: @stellar/stellar-sdk 17.3.0+ or github.com/stellar/go-stellar-sdk v0.8.0+."
+	switch eco {
+	case deps.Cargo:
+		fix = "Confirm the resolved version supports Protocol 30: soroban-sdk 30.0.0+, stellar-xdr 30.0.0+ or stellar-strkey 1.0.0+."
+	case deps.PyPI:
+		fix = "Confirm the resolved version supports Protocol 30: stellar-sdk 17.0.0 or later."
+	case deps.Maven:
+		fix = "Confirm the resolved version supports Protocol 30: network.lightsail:stellar-sdk 6.0.0 or later."
+	}
 	return report.Finding{
 		RuleID: DependenciesID, Severity: report.SeverityInfo, Confidence: report.ConfidenceLow,
 		Path: file, Line: line, Evidence: evidence,
 		Message:     fmt.Sprintf("%s: Protocol 30 support could not be checked; %s", name, why),
-		Remediation: "Confirm the resolved version supports Protocol 30: @stellar/stellar-sdk 17.3.0+ or github.com/stellar/go-stellar-sdk v0.8.0+.",
+		Remediation: fix,
 		References:  []string{deps.RefUpgrade, deps.RefCAP88, deps.RefCAP84},
 	}
 }

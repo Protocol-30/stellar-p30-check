@@ -30,6 +30,7 @@ var DefaultIgnoredDirs = []string{
 	"node_modules", "bower_components", "vendor",
 	"dist", "build", "out", "coverage",
 	".next", ".nuxt", ".turbo", ".cache",
+	"target", // Cargo build output
 }
 
 // Category groups file kinds.
@@ -89,6 +90,16 @@ var manifestKinds = map[string]string{
 	"npm-shrinkwrap.json": "npm-lockfile",
 	"yarn.lock":           "yarn-lockfile",
 	"pnpm-lock.yaml":      "pnpm-lockfile",
+	"Cargo.toml":          "cargo-toml",
+	"Cargo.lock":          "cargo-lock",
+	"pyproject.toml":      "pyproject",
+	"poetry.lock":         "py-lockfile",
+	"uv.lock":             "py-lockfile",
+	"Pipfile.lock":        "pipfile-lock",
+	"pom.xml":             "maven-pom",
+	"build.gradle":        "gradle-build",
+	"build.gradle.kts":    "gradle-build",
+	"libs.versions.toml":  "gradle-catalog",
 }
 
 var sourceKinds = map[string]string{
@@ -97,6 +108,7 @@ var sourceKinds = map[string]string{
 	".jsx": "source-jsx",
 	".ts":  "source-ts",
 	".tsx": "source-tsx",
+	".rs":  "source-rust",
 	".x":   "xdr-definition", // XDR schema files such as a vendored Stellar-ledger.x
 }
 
@@ -106,6 +118,9 @@ var sourceKinds = map[string]string{
 func Classify(name string) (kind string, cat Category, ok bool) {
 	if k, found := manifestKinds[name]; found {
 		return k, CategoryManifest, true
+	}
+	if strings.HasPrefix(name, "requirements") && strings.HasSuffix(name, ".txt") {
+		return "py-requirements", CategoryManifest, true
 	}
 	lower := strings.ToLower(name)
 	if strings.HasSuffix(lower, ".min.js") || strings.HasSuffix(lower, ".d.ts") {

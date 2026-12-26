@@ -40,6 +40,43 @@ change your build's result without a commit on your side.
 
 ## GitHub Actions
 
+### With the action
+
+```yaml
+name: protocol-30
+on: [pull_request]
+permissions:
+  contents: read
+jobs:
+  p30check:
+    runs-on: ubuntu-latest   # macOS and Windows runners work too
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Protocol-30/stellar-p30-check@<release tag or commit SHA>
+        with:
+          path: .          # default
+          fail-on: high    # default; "none" only reports
+          format: text     # or json
+          version: 0.1.0   # the p30check release to run
+```
+
+The action downloads the release archive for the runner's OS and
+architecture from this repository's releases, checks it against that
+release's `SHA256SUMS` before running it, and never builds from source or
+pipes anything to a shell. It needs only `contents: read`. The report goes
+to the log and the job summary, and its path is the `report` output, so a
+later step can upload it as an artifact. `exit-code` is p30check's exit
+code when the step passes; when it fails, GitHub does not pass the
+action's outputs on, so use the step's `outcome` (with
+`continue-on-error: true`) to react to a failed gate.
+
+Pin the action to a release tag or, better, a full commit SHA, and pin
+`version` too, so neither can change your build's result without a commit
+on your side. CI in this repository runs the action on Linux, macOS and
+Windows against `testdata/integration` (`.github/workflows/action.yml`).
+
+### By hand
+
 ```yaml
 name: protocol-30
 on: [pull_request]

@@ -62,10 +62,14 @@ func (LedgerXDR) prepare(ctx context.Context, in Input) (func(*sourceFile) Outpu
 		}
 		var lo ledgerObservations
 		eco := deps.NPM
-		if sf.goAST != nil {
+		switch {
+		case sf.goAST != nil:
 			eco = deps.Go
 			lo = goLedgerObs(sf.fset, sf.goAST)
-		} else {
+		case sf.Kind == "source-rust":
+			eco = deps.Cargo
+			lo = rustLedgerObs(sf.js)
+		default:
 			lo = jsLedgerObs(sf.js)
 		}
 		if lo.decodeLine > 0 {
@@ -99,7 +103,7 @@ func decodeFinding(file string, lines []string, lo ledgerObservations, uses []sd
 			continue
 		}
 		a, _ := deps.Assess(u.Eco, u.Name, u.Parsed)
-		if a.LedgerXDR != deps.No {
+		if a.LedgerXDR != deps.No || a.ContractSDK {
 			continue
 		}
 		if pick == nil || (pick.Kind == useRange && u.Kind == useExact) {
@@ -114,8 +118,11 @@ func decodeFinding(file string, lines []string, lo ledgerObservations, uses []sd
 		conf = report.ConfidenceLow
 	}
 	fix := "Upgrade to @stellar/stellar-sdk 17.3.0 or later (16.4.x also decodes Protocol 30 ledgers)."
-	if pick.Eco == deps.Go {
+	switch pick.Eco {
+	case deps.Go:
 		fix = "Upgrade to github.com/stellar/go-stellar-sdk v0.8.0 or later (it requires Go 1.25.0 or newer)."
+	case deps.Cargo:
+		fix = "Upgrade to stellar-xdr 30.0.0 or later."
 	}
 	return report.Finding{
 		RuleID: LedgerXDRID, Severity: report.SeverityHigh, Confidence: conf,

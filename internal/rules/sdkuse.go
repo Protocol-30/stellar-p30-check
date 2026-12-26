@@ -51,6 +51,8 @@ func collectSDKUses(ctx context.Context, in Input, ruleID string) ([]sdkUse, []r
 	// decide which package.json entries still need range evaluation.
 	locked := map[string]map[string]bool{} // lockfile dir -> tracked package names
 	unparsedLocks := map[string]string{}   // dir -> yarn.lock / pnpm-lock.yaml
+	cargoLocked := map[string]map[string]bool{}
+	pyLocked := map[string]map[string]bool{}
 	for _, f := range in.Files {
 		switch f.Kind {
 		case "npm-lockfile":
@@ -75,6 +77,76 @@ func collectSDKUses(ctx context.Context, in Input, ruleID string) ([]sdkUse, []r
 				locked[dir][p.Name] = true
 				evidence := fmt.Sprintf("%s installs %s %s at %s", path.Base(f.Path), p.Name, p.Version, p.Location)
 				uses = append(uses, exactUse(deps.NPM, p.Name, p.Version, f.Path, p.Line, lockUseDir(dir, p.Location), evidence))
+			}
+		case "cargo-lock":
+			data, err := in.ReadFile(f.Path)
+			if err != nil {
+				warnUnparsed(f.Path, err)
+				continue
+			}
+			pkgs, err := deps.ParseCargoLock(data)
+			if err != nil {
+				warnUnparsed(f.Path, err)
+				continue
+			}
+			dir := path.Dir(f.Path)
+			direct := deps.DirectLockDeps(pkgs)
+			for _, p := range pkgs {
+				if !deps.Tracked(deps.Cargo, p.Name) {
+					continue
+				}
+				if cargoLocked[dir] == nil {
+					cargoLocked[dir] = map[string]bool{}
+				}
+				cargoLocked[dir][p.Name] = true
+				// Only what a workspace member uses directly is reported:
+				// soroban-sdk pins its own stellar-xdr, and an old copy
+				// there is part of the soroban-sdk finding, not a second one.
+				if !direct[p.Name] || p.Local {
+					continue
+				}
+				evidence := fmt.Sprintf("Cargo.lock resolves %s %s", p.Name, p.Version)
+				if !p.Registry {
+					uses = append(uses, sdkUse{
+						Eco: deps.Cargo, Name: p.Name, Kind: useUnresolved, File: f.Path, Line: p.Line, Dir: dir,
+						Evidence: evidence + " from git", Why: "it comes from a git repository, so the built code is not a crates.io release",
+					})
+					continue
+				}
+				uses = append(uses, exactUse(deps.Cargo, p.Name, p.Version, f.Path, p.Line, dir, evidence))
+			}
+		case "py-lockfile", "pipfile-lock":
+			data, err := in.ReadFile(f.Path)
+			if err != nil {
+				warnUnparsed(f.Path, err)
+				continue
+			}
+			var pkgs []deps.PyDependency
+			if f.Kind == "pipfile-lock" {
+				pkgs, err = deps.ParsePipfileLock(data)
+			} else {
+				var locked []deps.CargoPackage // poetry.lock and uv.lock share Cargo's [[package]] layout
+				locked, err = deps.ParseCargoLock(data)
+				for _, p := range locked {
+					pkgs = append(pkgs, deps.PyDependency{Name: deps.NormalizePyName(p.Name), Spec: "==" + p.Version, Line: p.Line})
+				}
+			}
+			if err != nil {
+				warnUnparsed(f.Path, err)
+				continue
+			}
+			dir := path.Dir(f.Path)
+			for _, p := range pkgs {
+				if !deps.Tracked(deps.PyPI, p.Name) {
+					continue
+				}
+				if pyLocked[dir] == nil {
+					pyLocked[dir] = map[string]bool{}
+				}
+				pyLocked[dir][p.Name] = true
+				version := strings.TrimPrefix(p.Spec, "==")
+				evidence := fmt.Sprintf("%s locks %s %s", path.Base(f.Path), p.Name, version)
+				uses = append(uses, exactUse(deps.PyPI, p.Name, version, f.Path, p.Line, dir, evidence))
 			}
 		case "yarn-lockfile", "pnpm-lockfile":
 			unparsedLocks[path.Dir(f.Path)] = path.Base(f.Path)
@@ -102,6 +174,64 @@ func collectSDKUses(ctx context.Context, in Input, ruleID string) ([]sdkUse, []r
 				continue
 			}
 			uses = append(uses, goModUses(f.Path, mod)...)
+		case "cargo-toml":
+			data, err := in.ReadFile(f.Path)
+			if err != nil {
+				warnUnparsed(f.Path, err)
+				continue
+			}
+			declared, err := deps.ParseCargoToml(data)
+			if err != nil {
+				warnUnparsed(f.Path, err)
+				continue
+			}
+			dir := path.Dir(f.Path)
+			for _, d := range declared {
+				if !deps.Tracked(deps.Cargo, d.Name) || d.Other == "workspace" || coveredByLock(cargoLocked, dir, d.Name) {
+					continue
+				}
+				uses = append(uses, cargoSpecUse(f.Path, d))
+			}
+		case "py-requirements", "pyproject":
+			data, err := in.ReadFile(f.Path)
+			if err != nil {
+				warnUnparsed(f.Path, err)
+				continue
+			}
+			declared := deps.ParseRequirements(data)
+			if f.Kind == "pyproject" {
+				declared = deps.ParsePyproject(data)
+			}
+			dir := path.Dir(f.Path)
+			for _, d := range declared {
+				if !deps.Tracked(deps.PyPI, d.Name) || coveredByLock(pyLocked, dir, d.Name) {
+					continue
+				}
+				evidence := fmt.Sprintf("%s declares %s %s", path.Base(f.Path), d.Name, strings.TrimSpace(d.Spec))
+				uses = append(uses, resolvedUse(deps.PyPI, d.Name, d.Spec, f.Path, d.Line, dir, evidence, deps.ResolvePySpec, "no Python lockfile records it"))
+			}
+		case "maven-pom", "gradle-build", "gradle-catalog":
+			data, err := in.ReadFile(f.Path)
+			if err != nil {
+				warnUnparsed(f.Path, err)
+				continue
+			}
+			var declared []deps.JavaDependency
+			switch f.Kind {
+			case "maven-pom":
+				declared = deps.ParsePom(data)
+			case "gradle-build":
+				declared = deps.ParseGradle(data)
+			default:
+				declared = deps.ParseVersionCatalog(data)
+			}
+			for _, d := range declared {
+				if !deps.Tracked(deps.Maven, d.Coord) {
+					continue
+				}
+				evidence := fmt.Sprintf("%s declares %s:%s", path.Base(f.Path), d.Coord, d.Spec)
+				uses = append(uses, resolvedUse(deps.Maven, d.Coord, d.Spec, f.Path, d.Line, path.Dir(f.Path), evidence, deps.ResolveJavaSpec, ""))
+			}
 		case "package-json":
 			data, err := in.ReadFile(f.Path)
 			if err != nil {
@@ -242,4 +372,51 @@ func nearestUses(uses []sdkUse, eco deps.Ecosystem, dir string) []sdkUse {
 		}
 		dir = path.Dir(dir)
 	}
+}
+
+func cargoSpecUse(file string, d deps.CargoDependency) sdkUse {
+	u := sdkUse{Eco: deps.Cargo, Name: d.Name, File: file, Line: d.Line, Dir: path.Dir(file)}
+	u.Evidence = fmt.Sprintf("Cargo.toml [%s] declares %s", d.Table, d.Key)
+	if d.Spec != "" {
+		u.Evidence += fmt.Sprintf(" = %q", d.Spec)
+	}
+	if d.Key != d.Name {
+		u.Evidence += " (package " + d.Name + ")"
+	}
+	if d.Other != "" {
+		u.Kind = useUnresolved
+		u.Why = "it comes from " + d.Other + ", so the built code is not a crates.io release"
+		return u
+	}
+	v, kind := deps.ResolveCargoReq(d.Spec)
+	switch kind {
+	case deps.SpecExact:
+		return exactUse(deps.Cargo, d.Name, v.String(), file, d.Line, u.Dir, u.Evidence)
+	case deps.SpecRange:
+		u.Kind, u.Parsed = useRange, v
+		u.Subject = fmt.Sprintf("the requirement %q for %s allows %s", d.Spec, d.Name, v)
+		u.Evidence += "; the resolved version is unknown because no Cargo.lock records it"
+		return u
+	}
+	u.Kind = useUnresolved
+	u.Why = "the version requirement is not one this rule can interpret (wildcard, upper bound only, or several comparators)"
+	return u
+}
+
+// resolvedUse turns a declared version spec into an sdkUse with resolve,
+// the ecosystem's spec interpreter. note says why a range's installed
+// version is unknown.
+func resolvedUse(eco deps.Ecosystem, name, spec, file string, line int, dir, evidence string, resolve func(string) (deps.Version, deps.SpecKind), note string) sdkUse {
+	v, kind := resolve(spec)
+	switch kind {
+	case deps.SpecExact:
+		return exactUse(eco, name, v.String(), file, line, dir, evidence)
+	case deps.SpecRange:
+		u := sdkUse{Eco: eco, Name: name, Kind: useRange, Parsed: v, File: file, Line: line, Dir: dir}
+		u.Subject = fmt.Sprintf("the requirement %q for %s allows %s", strings.TrimSpace(spec), name, v)
+		u.Evidence = evidence + "; the installed version is unknown because " + note
+		return u
+	}
+	return sdkUse{Eco: eco, Name: name, Kind: useUnresolved, File: file, Line: line, Dir: dir, Evidence: evidence,
+		Why: "the version is not one this rule can interpret (none given, a variable, a dynamic version, a range or a URL)"}
 }

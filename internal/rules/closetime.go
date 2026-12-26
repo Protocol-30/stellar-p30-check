@@ -53,9 +53,12 @@ func (CloseTimes) prepare(context.Context, Input) (func(*sourceFile) Output, err
 			return out
 		}
 		var obs []closeTimeObs
-		if sf.goAST != nil {
+		switch {
+		case sf.goAST != nil:
 			obs = goCloseTimeObs(sf.fset, sf.goAST)
-		} else {
+		case sf.Kind == "source-rust":
+			obs = rustCloseTimeObs(sf.js)
+		default:
 			obs = jsCloseTimeObs(sf.js)
 		}
 		for _, o := range obs {
@@ -68,12 +71,19 @@ func (CloseTimes) prepare(context.Context, Input) (func(*sourceFile) Output, err
 type closeTimeObs struct {
 	line     int
 	division bool // false: comparison
+	key      bool // Rust: the ledger timestamp used as a storage key
 }
 
 func (o closeTimeObs) finding(file string, lines []string) report.Finding {
 	f := report.Finding{
 		RuleID: CloseTimesID, Path: file, Line: o.line, Evidence: snippet(lines, o.line),
 		References: []string{deps.RefCAP88},
+	}
+	if o.key {
+		f.Severity, f.Confidence = report.SeverityInfo, report.ConfidenceLow
+		f.Message = "uses the ledger timestamp as a storage key; after CAP-88 consecutive ledgers can share the same whole-second timestamp, so two writes in one second land on the same key"
+		f.Remediation = "Key the entry on something unique, such as the ledger sequence (env.ledger().sequence()) or a counter, or accept that entries in the same second overwrite each other."
+		return f
 	}
 	if o.division {
 		f.Severity, f.Confidence = report.SeverityMedium, report.ConfidenceMedium

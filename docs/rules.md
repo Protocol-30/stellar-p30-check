@@ -26,6 +26,13 @@ E10–E14). Two capabilities matter for Protocol 30:
 | `@stellar/stellar-sdk` | before 16.4.0; 17.0.0–17.2.x | 16.4.x | 17.3.0+ |
 | `@stellar/stellar-base` | up to 15.0.0 (latest) | — | — |
 | `stellar-sdk`, `stellar-base` (deprecated unscoped) | up to 13.3.0 / 13.1.0 (latest) | — | — |
+| `stellar-xdr` (Rust) | before 30.0.0 | — | 30.0.0+ |
+| `stellar-strkey` (Rust) | before 1.0.0 (no `W`) | n/a | 1.0.0+ |
+| `soroban-sdk`, `soroban-env-host` (Rust) | before 30.0.0 | — | 30.0.0+ |
+| `stellar-sdk` (Python, PyPI) | before 17.0.0 | — | 17.0.0+ |
+| `network.lightsail:stellar-sdk` (Java, Maven) | before 6.0.0 | — | 6.0.0+ |
+
+The Rust boundaries are rows E24–E26 of [evidence.md](evidence.md), and the Python and Java ones E28 and E29.
 
 ### Where versions come from
 
@@ -35,18 +42,34 @@ E10–E14). Two capabilities matter for Protocol 30:
 | `package-lock.json` / `npm-shrinkwrap.json` (lockfileVersion 1–3, workspaces, `npm:` aliases) | high |
 | `package.json` exact pin such as `"16.4.0"` | high |
 | `package.json` range such as `^16.0.0`, `~17.2.0`, `>=16.0.0`, `17.x` — judged at the **lowest** version it allows | low |
+| `Cargo.lock` package that a workspace member depends on directly | high |
+| `Cargo.toml` exact requirement such as `"=30.0.0"` | high |
+| `Cargo.toml` requirement such as `"29"`, `"29.0.1"`, `"^29"`, `"~29.0"`, `">=29"` (Cargo reads a bare version as `^`) — judged at the lowest version it allows | low |
+| `poetry.lock`, `uv.lock`, `Pipfile.lock` | high |
+| `requirements*.txt` or `pyproject.toml` (PEP 621 or Poetry) pin `==16.1.1` | high |
+| the same with a lower bound: `>=16.0,<18`, `~=17.0`, `==17.*`, Poetry `^16.1` — judged at that bound | low |
+| `pom.xml` `<version>` (including a `${property}` from the same file), `build.gradle`/`build.gradle.kts` `"group:artifact:version"`, `gradle/libs.versions.toml` (`version` or `version.ref`) | high |
+| Maven ranges, Gradle `6.+` and `latest.*`, a version from another file | info, low (unresolved) |
 
 A `package.json` entry is skipped when an npm lockfile in the same folder or
 any parent folder records that package (the lockfile finding covers it).
 `yarn.lock` and `pnpm-lock.yaml` are not read yet; the rule says so with a
 `lockfile-not-parsed` warning and falls back to the range.
 
+For Rust, a `Cargo.toml` entry is skipped when a `Cargo.lock` in the same
+folder or a parent folder records the crate, and a member's
+`{ workspace = true }` entry is judged through the root's
+`[workspace.dependencies]`. From a `Cargo.lock` only crates that a workspace
+member uses directly are reported: `soroban-sdk` pins its own `stellar-xdr`,
+and that copy is part of the `soroban-sdk` finding. `target/` is not scanned.
+
 ### Severity
 
 | Situation | Severity |
 |-----------|----------|
 | No Protocol 30 support | high |
-| Ledger XDR only (`@stellar/stellar-sdk` 16.4.x) | medium |
+| Ledger XDR only (`@stellar/stellar-sdk` 16.4.x), or a strkey crate without `W` (`stellar-strkey` before 1.0.0) | medium |
+| A Soroban contract SDK or host before 30.0.0: tests and simulation follow pre-Protocol 30 rules, but nothing decodes ledgers | medium |
 | Pre-release below the threshold, version newer than the last known release of a frozen package, fork/local `replace`, git/URL/tag spec | info, low confidence |
 
 `--fail-on high` therefore fails a build only for an exact, resolved version
@@ -104,13 +127,21 @@ address checks in Go, JavaScript and TypeScript source that leave `W` out.
 
 ### What it recognises
 
-| Shape | Go | JS / TS |
-|-------|----|---------|
-| Address regex: `^` + prefix class + strkey body class | `regexp.MustCompile` / `Compile` / `MatchString` with a literal | regex literals, `RegExp("...")` |
-| SDK checks combined in one expression | `strkey.IsValid*` from go-stellar-sdk (or the old `github.com/stellar/go`) | `StrKey.isValid*` |
-| Prefix checks on one value | `strings.HasPrefix(s, "G")`, `s[0] == 'G'`, `s[:1] == "G"` | `s.startsWith("G")`, `s[0] === "G"`, `s.charAt(0) === "G"` |
-| Prefix lists | `[]string{"G","C"}`, `[]byte{...}`, map keys, `strings.ContainsRune("GMC", ...)` | `["G","M","C"]`, `"GMC".includes(...)` |
-| Address type switches | `switch` with `xdr.ScAddressTypeScAddressTypeContract` or `strkey.VersionByteContract` cases | `switch` mentioning `scAddressTypeContract` |
+| Shape | Go | JS / TS | Rust |
+|-------|----|---------|------|
+| Address regex: `^` + prefix class + strkey body class | `regexp.MustCompile` / `Compile` / `MatchString` with a literal | regex literals, `RegExp("...")` | `Regex::new`, `RegexBuilder::new`, `RegexSet::new`, `regex!` with a (raw) string literal |
+| SDK checks combined in one expression | `strkey.IsValid*` from go-stellar-sdk (or the old `github.com/stellar/go`) | `StrKey.isValid*` | — |
+| Prefix checks on one value | `strings.HasPrefix(s, "G")`, `s[0] == 'G'`, `s[:1] == "G"` | `s.startsWith("G")`, `s[0] === "G"`, `s.charAt(0) === "G"` | `s.starts_with('G')`, `s.chars().next() == Some('G')`, `s.as_bytes()[0] == b'G'` |
+| Prefix lists | `[]string{"G","C"}`, `[]byte{...}`, map keys, `strings.ContainsRune("GMC", ...)` | `["G","M","C"]`, `"GMC".includes(...)` | `['G', 'M', 'C']`, `"GMC".contains(...)`, `matches!(c, 'G' \| 'C')` |
+| Address type switches | `switch` with `xdr.ScAddressTypeScAddressTypeContract` or `strkey.VersionByteContract` cases | `switch` mentioning `scAddressTypeContract` | `match` with a `ScAddress::Contract`, `ScAddressType::Contract` or `Strkey::Contract` arm |
+
+Rust is read with a tokenizer like JS: raw strings, byte and char literals,
+lifetimes and nested comments are handled, and items marked `#[cfg(test)]`,
+`tests/` and `benches/` are skipped as test code. A Rust `match` without a
+`_` arm must list every variant, so one with no `MuxedContract` arm stops
+compiling once `stellar-xdr` 30.0.0 or `stellar-strkey` 1.0.0 is in use;
+that is reported as **info, low** (plan the arm), and a `match` with `_` as
+**medium, medium** (W reaches the default).
 
 Go is parsed with the standard `go/parser`, and packages are matched by
 their real import path, so a look-alike package named `strkey` is ignored.
@@ -254,6 +285,18 @@ access (`.closeTime`), so a local variable called `closeTime` is ignored.
 
 Fix: guard the divisor, or use `closeTimeMs`, which strictly increases.
 Ledger sequence numbers still increase by one per ledger.
+
+In Rust (Soroban contracts), the close time is `env.ledger().timestamp()`,
+which may repeat after CAP-88 (E18):
+
+| Situation | Severity | Confidence |
+|-----------|----------|-----------|
+| Dividing (or `%`) by a group that subtracts from `ledger().timestamp()` | medium | medium |
+| `ledger().timestamp()` as the key of `.set(..)`, `.get(..)` or `.has(..)` | info | low |
+| `ledger().timestamp()` compared with a value named `*timestamp` or `*_ts` | info | low |
+
+Comparing the timestamp with a deadline, and keys built from
+`ledger().sequence()`, are not reported.
 
 All cases: [testdata/rules/ts-001](../testdata/rules/ts-001/README.md).
 
