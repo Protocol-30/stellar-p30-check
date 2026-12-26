@@ -254,7 +254,8 @@ func Analyze(res walker.Result, read func(rel string) ([]byte, error)) (Plan, er
 				}
 				// The text to change: the <version> line, a pom property, a
 				// catalog [versions] entry, or the coordinate itself.
-				line, old := d.Line, d.Spec
+				line := d.Line
+				var old string
 				switch {
 				case f.Kind == "maven-pom" && strings.HasPrefix(d.Raw, "${"):
 					prop := strings.TrimSuffix(strings.TrimPrefix(d.Raw, "${"), "}")
