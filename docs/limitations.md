@@ -2,7 +2,8 @@
 
 ## What this build does
 
-- Discovers Go, JavaScript/TypeScript and Rust manifests, lockfiles and sources
+- Discovers Go, JavaScript/TypeScript and Rust manifests, lockfiles and sources,
+  and Python and Java (Maven, Gradle) manifests and lockfiles
   under one directory and reports them, with every skipped entry and why.
 - Produces a deterministic text or JSON report and a CI-friendly exit code.
 - Runs four rules: SDK versions (P30-DEP-001), address checks that reject
@@ -28,8 +29,9 @@
   evidence to review, not proof of breakage; no findings is not proof of
   compatibility.
 - Source rules cover Go, JS/TS and Rust. Rust is tokenized, not parsed, like
-  JS/TS, and macros are not expanded. Python, Java and other SDKs are not
-  inspected.
+  JS/TS, and macros are not expanded. For Python and Java only the SDK
+  version is checked (P30-DEP-001); their source is not inspected. Other
+  SDKs are not inspected.
 - Code in ignored directories (`vendor`, `node_modules`, `dist`, `target`, ...),
   symlinked directories, and files over the size limit (16 MiB by default)
   is not inspected. Vendored or bundled copies of an old SDK can therefore be missed.

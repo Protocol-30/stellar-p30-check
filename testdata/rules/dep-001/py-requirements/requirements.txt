@@ -1,0 +1,3 @@
+# Payments worker
+requests==2.32.3
+stellar_sdk==16.1.1 ; python_version >= "3.9"

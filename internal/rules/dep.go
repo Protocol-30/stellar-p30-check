@@ -82,8 +82,13 @@ func fromAssessment(a deps.Assessment, subject string, conf report.Confidence, f
 
 func unresolvedFinding(eco deps.Ecosystem, name, file string, line int, evidence, why string) report.Finding {
 	fix := "Confirm the resolved version supports Protocol 30: @stellar/stellar-sdk 17.3.0+ or github.com/stellar/go-stellar-sdk v0.8.0+."
-	if eco == deps.Cargo {
+	switch eco {
+	case deps.Cargo:
 		fix = "Confirm the resolved version supports Protocol 30: soroban-sdk 30.0.0+, stellar-xdr 30.0.0+ or stellar-strkey 1.0.0+."
+	case deps.PyPI:
+		fix = "Confirm the resolved version supports Protocol 30: stellar-sdk 17.0.0 or later."
+	case deps.Maven:
+		fix = "Confirm the resolved version supports Protocol 30: network.lightsail:stellar-sdk 6.0.0 or later."
 	}
 	return report.Finding{
 		RuleID: DependenciesID, Severity: report.SeverityInfo, Confidence: report.ConfidenceLow,

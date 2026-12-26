@@ -1,8 +1,8 @@
 # stellar-p30-check
 
 An offline, read-only command-line scanner that flags Stellar
-**Protocol 30** compatibility risks in Go, JavaScript/TypeScript and Rust
-(Soroban) repositories: outdated SDKs, address validation that rejects CAP-84 `W`
+**Protocol 30** compatibility risks in Go, JavaScript/TypeScript, Rust
+(Soroban), Python and Java repositories: outdated SDKs, address validation that rejects CAP-84 `W`
 muxed-contract addresses, and ledger-header decoding that predates CAP-88.
 
 > **Status: v0.1.0 released; DripWave Phases 1–11 done.**
@@ -67,9 +67,13 @@ Full outputs: [testdata/golden/](testdata/golden/).
 | `soroban-sdk`, `soroban-env-host` (Rust) | before 30.0.0 (medium: tests and simulation follow pre-Protocol 30 rules) |
 | `stellar-xdr` (Rust) | before 30.0.0 |
 | `stellar-strkey` (Rust) | before 1.0.0 (medium: no `W` addresses) |
+| `stellar-sdk` (Python) | before 17.0.0 |
+| `network.lightsail:stellar-sdk` (Java) | before 6.0.0 |
 
 Versions are read from `go.mod`, `package-lock.json` / `npm-shrinkwrap.json`,
-`package.json`, `Cargo.lock` and `Cargo.toml`.
+`package.json`, `Cargo.lock`, `Cargo.toml`, `requirements*.txt`,
+`pyproject.toml`, `poetry.lock`, `uv.lock`, `Pipfile.lock`, `pom.xml`,
+`build.gradle(.kts)` and `gradle/libs.versions.toml`.
 
 It also reads Go, JS/TS and Rust source for address checks that accept contract
 (`C`) and muxed (`M`) addresses but not `W`: regexes such as

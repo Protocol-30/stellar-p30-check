@@ -7,6 +7,8 @@ const (
 	Go    Ecosystem = "go"
 	NPM   Ecosystem = "npm"
 	Cargo Ecosystem = "cargo"
+	PyPI  Ecosystem = "pypi"
+	Maven Ecosystem = "maven"
 )
 
 // Support is whether a package version has a Protocol 30 capability.
@@ -48,6 +50,8 @@ const (
 	RefRustXDR     = "https://crates.io/crates/stellar-xdr"
 	RefRustStrkey  = "https://crates.io/crates/stellar-strkey"
 	RefSorobanSDK  = "https://crates.io/crates/soroban-sdk"
+	RefPySDK       = "https://pypi.org/project/stellar-sdk/"
+	RefJavaSDK     = "https://central.sonatype.com/artifact/network.lightsail/stellar-sdk"
 )
 
 // matrix maps each tracked package to its verdict function. Every version
@@ -68,6 +72,12 @@ var matrix = map[Ecosystem]map[string]func(Version) Assessment{
 		"stellar-strkey":   rustStrkey,
 		"soroban-sdk":      sorobanCrate("soroban-sdk"),
 		"soroban-env-host": sorobanCrate("soroban-env-host"),
+	},
+	PyPI: {
+		"stellar-sdk": firstFull("stellar-sdk", "17.0.0", RefPySDK, "Python stellar-sdk"),
+	},
+	Maven: {
+		"network.lightsail:stellar-sdk": firstFull("network.lightsail:stellar-sdk", "6.0.0", RefJavaSDK, "Java stellar-sdk"),
 	},
 }
 
@@ -235,6 +245,28 @@ func sorobanCrate(name string) func(Version) Assessment {
 		}
 		return Assessment{LedgerXDR: No, MuxedContract: No, ContractSDK: true, References: refs,
 			Basis:       "releases before 30.0.0 are built on stellar-xdr 28.0.0 or older and stellar-strkey 0.0.16 or older, so local tests and simulation follow pre-Protocol 30 rules and its strkey code rejects W addresses",
+			Remediation: fix}
+	}
+}
+
+// firstFull covers SDKs whose first Protocol 30 release added the ledger
+// XDR arms and the W strkey together: Python stellar-sdk 17.0.0 (E28) and
+// Java network.lightsail:stellar-sdk 6.0.0 (E29).
+func firstFull(name, first, ref, project string) func(Version) Assessment {
+	firstV := must(first)
+	return func(v Version) Assessment {
+		refs := []string{ref, RefCAP88, RefCAP84}
+		fix := "Upgrade to " + name + " " + first + " or later."
+		switch {
+		case !v.Less(firstV):
+			return Assessment{LedgerXDR: Yes, MuxedContract: Yes, References: refs,
+				Basis: first + " added Protocol 30 XDR and the W muxed-contract strkey"}
+		case v.IsPrerelease() && v.Major == firstV.Major:
+			return Assessment{LedgerXDR: Unknown, MuxedContract: Unknown, References: refs,
+				Basis: "pre-release of " + first + "; its Protocol 30 support was not verified", Remediation: fix}
+		}
+		return Assessment{LedgerXDR: No, MuxedContract: No, References: refs,
+			Basis:       project + " releases before " + first + " lack the CAP-88 ledger close-value XDR arms and the CAP-84 W strkey, so they cannot decode ledger headers closed after the upgrade",
 			Remediation: fix}
 	}
 }

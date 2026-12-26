@@ -92,6 +92,14 @@ var manifestKinds = map[string]string{
 	"pnpm-lock.yaml":      "pnpm-lockfile",
 	"Cargo.toml":          "cargo-toml",
 	"Cargo.lock":          "cargo-lock",
+	"pyproject.toml":      "pyproject",
+	"poetry.lock":         "py-lockfile",
+	"uv.lock":             "py-lockfile",
+	"Pipfile.lock":        "pipfile-lock",
+	"pom.xml":             "maven-pom",
+	"build.gradle":        "gradle-build",
+	"build.gradle.kts":    "gradle-build",
+	"libs.versions.toml":  "gradle-catalog",
 }
 
 var sourceKinds = map[string]string{
@@ -110,6 +118,9 @@ var sourceKinds = map[string]string{
 func Classify(name string) (kind string, cat Category, ok bool) {
 	if k, found := manifestKinds[name]; found {
 		return k, CategoryManifest, true
+	}
+	if strings.HasPrefix(name, "requirements") && strings.HasSuffix(name, ".txt") {
+		return "py-requirements", CategoryManifest, true
 	}
 	lower := strings.ToLower(name)
 	if strings.HasSuffix(lower, ".min.js") || strings.HasSuffix(lower, ".d.ts") {
