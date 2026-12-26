@@ -1,0 +1,5 @@
+[versions]
+stellar = "5.0.0"
+
+[libraries]
+stellar-sdk = { module = "network.lightsail:stellar-sdk", version.ref = "stellar" }

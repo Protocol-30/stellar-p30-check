@@ -61,3 +61,9 @@ compare against `SHA256SUMS`.
 No package registries, container images or Homebrew taps. Those can come
 later if users ask. The scanner itself makes no network calls, so it needs
 no hosting.
+
+## After publishing a release
+
+Update the default `version` in `action.yml` to the new release in a pull
+request, so `uses: Protocol-30/stellar-p30-check@<tag>` runs the binary of
+the same release by default.

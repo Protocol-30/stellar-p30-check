@@ -3,6 +3,16 @@
 ## Unreleased
 
 ### Added
+- A composite GitHub Action (`action.yml`, #9): downloads the release
+  archive for the runner, checks it against `SHA256SUMS`, runs the scan with
+  `path`, `fail-on`, `format` and `version` inputs, and writes the report to
+  the job summary. Tested on Linux, macOS and Windows runners.
+- `p30check fix <path>`: prints the manifest edits that move each Stellar
+  SDK to its first Protocol 30 release (go.mod, package.json, Cargo.toml,
+  requirements, pyproject.toml, pom.xml, Gradle files and catalogs), and
+  applies them with `--write`. Lockfiles are left to the package manager,
+  and the output names the command for each. Upper bounds that exclude the
+  fixed version, aliases, forks and package renames are listed, not edited.
 - A five-check merge gate (docs/merge-gate.md): `malware-scan` (IOC and
   heuristic scan plus ClamAV), `lint` (gofmt, vet, tidy go.mod, staticcheck,
   govulncheck), `self-check` (repeatable reports, linear matchers, no high
@@ -13,6 +23,11 @@
   offline. go-stellar-sdk v0.7.3 and @stellar/stellar-sdk 16.3.1 fail to
   decode the ledgers after the upgrade; v0.8.0 and 17.3.0 decode them, as
   P30-DEP-001 assumes (docs/verification.md).
+- P30-DEP-001 checks the Python SDK (`stellar-sdk` before 17.0.0) from
+  `requirements*.txt`, `pyproject.toml` (PEP 621 and Poetry), `poetry.lock`,
+  `uv.lock` and `Pipfile.lock`, and the Java SDK
+  (`network.lightsail:stellar-sdk` before 6.0.0) from `pom.xml`,
+  `build.gradle(.kts)` and Gradle version catalogs (evidence E28, E29).
 - Rust source support for the three source rules. P30-ADDR-001 finds
   `Regex::new`/`regex!` address patterns, `starts_with` and `chars().next()`
   prefix checks, letter lists and `matches!`, and `match` arms on
@@ -37,6 +52,9 @@
 - docs/maintaining.md: the daily maintenance procedure and its limits.
 
 ### Fixed
+- The merge gate no longer uses `pull_request_target`, which GitHub now
+  blocks by default in public repositories (every run failed to start). It
+  first sees a new commit when `ci` is requested for it instead.
 - Docs: the file-size ceiling in docs/architecture.md (16 MiB), the exact
   list of findings `--fail-on high` gates on in docs/ci-integration.md, and
   stale "dev" and "once released" wording.

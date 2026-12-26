@@ -77,6 +77,17 @@ Markers searched for: Go — `StellarValueTypeStellarValueSignedMs` in
 |---|------|---------------------|--------------------|
 | E27 | Testnet ledger 5,540,312 has header version 29; 5,540,313 (the upgrade ledger) has version 30 and still uses `STELLAR_VALUE_SIGNED`; 5,540,314 and 6,401,940 use `STELLAR_VALUE_SIGNED_MS`, with `closeTime` equal to `closeTimeMs / 1000`. `go-stellar-sdk` v0.7.3 decodes the first two and fails on the other two ("'3' is not a valid StellarValueType enum value"); v0.8.0 decodes all four. `@stellar/stellar-sdk` 16.3.1 fails on the `_MS` ledgers ("unknown StellarValueType member for value 3"); 17.3.0 decodes all of them. | `header_xdr` of https://horizon-testnet.stellar.org/ledgers/{5540312,5540313,5540314,6401940}, saved in [testdata/ledgers/testnet](../testdata/ledgers/testnet/README.md) | Decoded by hand in `internal/rules/realledger_test.go`; decoded with each SDK by a throwaway program outside this repository (`xdr.SafeUnmarshalBase64` into `xdr.LedgerHeader` for Go; `xdr.LedgerHeader.fromXDR` from the published `dist/stellar-sdk.js` for JS) |
 
+## Python and Java SDKs (checked 2026-12-23)
+
+| # | Fact | Source (as fetched) | How it was checked |
+|---|------|---------------------|--------------------|
+| E28 | PyPI `stellar-sdk` 17.0.0 (uploaded 2026-10-30) is the first release whose `stellar_sdk/xdr` has `STELLAR_VALUE_SIGNED_MS` and `SC_ADDRESS_TYPE_MUXED_CONTRACT`, and whose `strkey.py` has `encode_muxed_contract`, `decode_muxed_contract` and `is_valid_muxed_contract`. 15.0.0, 16.0.0, 16.1.0 and 16.1.1 have none of them; 17.0.2 and 17.1.0 have all. | https://pypi.org/pypi/stellar-sdk/json and the wheels it lists for each version | Downloaded the wheels and searched the source |
+| E29 | Maven `network.lightsail:stellar-sdk` 6.0.0 (published 2026-10-28) is the first release whose `StellarValueType` has `STELLAR_VALUE_SIGNED_MS` and `STELLAR_VALUE_EMPTY_TX_SET_MS`, whose `SCAddressType` has `SC_ADDRESS_TYPE_MUXED_CONTRACT`, and whose `StrKey` has `encodeMuxedContract`, `decodeMuxedContract` and `isValidMuxedContract`. 4.0.1 and 5.0.0 have none; 6.1.0 has all. | https://repo1.maven.org/maven2/network/lightsail/stellar-sdk/ (metadata and the jars) | Downloaded the jars and read the class constant pools |
+
+The Python and Java SDKs were not run against the real ledgers of E27,
+because their XDR code needs libraries (`xdrlib3`, Gson) that this session
+did not install.
+
 ## Reported by the planning package, not re-verified here
 
 `stellar.org` was unreachable from this session, so these come from the

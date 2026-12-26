@@ -293,3 +293,32 @@ func TestToolVersionPrefersLinkerValue(t *testing.T) {
 		t.Errorf("ToolVersion() = %q, want a version without a v prefix", got)
 	}
 }
+
+func TestFixDryRunAndWrite(t *testing.T) {
+	src, err := os.ReadFile(filepath.Join("..", "..", "testdata", "rules", "dep-001", "go-legacy", "go.mod"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	gomod := filepath.Join(dir, "go.mod")
+	if err := os.WriteFile(gomod, src, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	code, out, _ := run(t, nil, "fix", dir)
+	if code != ExitOK || !strings.Contains(out, "v0.7.3 -> v0.8.0") || !strings.Contains(out, "dry run") || !strings.Contains(out, "go mod tidy") {
+		t.Fatalf("dry run: code %d, output:\n%s", code, out)
+	}
+	if after, _ := os.ReadFile(gomod); string(after) != string(src) {
+		t.Fatal("dry run changed go.mod")
+	}
+	if code, out, errs := run(t, nil, "fix", dir, "--write"); code != ExitOK || !strings.Contains(out, "applied") {
+		t.Fatalf("write: code %d, stdout %s, stderr %s", code, out, errs)
+	}
+	after, _ := os.ReadFile(gomod)
+	if !strings.Contains(string(after), "github.com/stellar/go-stellar-sdk v0.8.0") {
+		t.Errorf("go.mod after --write:\n%s", after)
+	}
+	if code, out, _ := run(t, nil, "fix", dir); code != ExitOK || !strings.Contains(out, "nothing to change") {
+		t.Errorf("second run: code %d, output %s", code, out)
+	}
+}

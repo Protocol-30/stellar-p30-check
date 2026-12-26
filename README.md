@@ -1,8 +1,8 @@
 # stellar-p30-check
 
 An offline, read-only command-line scanner that flags Stellar
-**Protocol 30** compatibility risks in Go, JavaScript/TypeScript and Rust
-(Soroban) repositories: outdated SDKs, address validation that rejects CAP-84 `W`
+**Protocol 30** compatibility risks in Go, JavaScript/TypeScript, Rust
+(Soroban), Python and Java repositories: outdated SDKs, address validation that rejects CAP-84 `W`
 muxed-contract addresses, and ledger-header decoding that predates CAP-88.
 
 > **Status: v0.1.0 released; DripWave Phases 1–11 done.**
@@ -67,9 +67,13 @@ Full outputs: [testdata/golden/](testdata/golden/).
 | `soroban-sdk`, `soroban-env-host` (Rust) | before 30.0.0 (medium: tests and simulation follow pre-Protocol 30 rules) |
 | `stellar-xdr` (Rust) | before 30.0.0 |
 | `stellar-strkey` (Rust) | before 1.0.0 (medium: no `W` addresses) |
+| `stellar-sdk` (Python) | before 17.0.0 |
+| `network.lightsail:stellar-sdk` (Java) | before 6.0.0 |
 
 Versions are read from `go.mod`, `package-lock.json` / `npm-shrinkwrap.json`,
-`package.json`, `Cargo.lock` and `Cargo.toml`.
+`package.json`, `Cargo.lock`, `Cargo.toml`, `requirements*.txt`,
+`pyproject.toml`, `poetry.lock`, `uv.lock`, `Pipfile.lock`, `pom.xml`,
+`build.gradle(.kts)` and `gradle/libs.versions.toml`.
 
 It also reads Go, JS/TS and Rust source for address checks that accept contract
 (`C`) and muxed (`M`) addresses but not `W`: regexes such as
@@ -88,6 +92,32 @@ What a report means and what to do about each finding: [docs/reading-reports.md]
 
 Using it in CI (GitHub Actions, GitLab): [docs/ci-integration.md](docs/ci-integration.md).
 
+
+## Fixing what it finds
+
+`p30check fix <path>` shows the version edits that would move each Stellar
+SDK in your manifests to its first Protocol 30 release, and `--write`
+applies them:
+
+```
+$ p30check fix .
+p30check fix: 1 edit(s) in 1 file(s) (dry run; add --write to apply)
+
+go.mod:5  github.com/stellar/go-stellar-sdk v0.7.3 -> v0.8.0
+  - require github.com/stellar/go-stellar-sdk v0.7.3
+  + require github.com/stellar/go-stellar-sdk v0.8.0
+
+Then run:
+  - go mod tidy (in .)
+```
+
+It edits only the version text in `go.mod`, `package.json`, `Cargo.toml`,
+`requirements*.txt`, `pyproject.toml`, `pom.xml`, `build.gradle(.kts)` and
+`gradle/libs.versions.toml`. It never touches lockfiles or runs a package
+manager; it prints the command that refreshes each one. Anything it cannot
+change safely (an upper bound below the fixed version, an alias, a fork, a
+package that must be replaced) is listed under "Not changed". Source
+findings are not edited.
 ## Usage
 
 ```text
