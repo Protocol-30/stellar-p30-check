@@ -93,8 +93,8 @@ A rejected repository cannot simply be re-applied. Appeals go only through
 > that an application works on Protocol 30.
 >
 > Repository: https://github.com/Protocol-30/stellar-p30-check. Apache-2.0.
-> Open, scoped issues cover Yarn/pnpm lockfiles, SARIF output, a GitHub
-> Action, Windows CI and accuracy improvements to the rules.
+> Open, scoped issues cover Yarn/pnpm lockfiles, SARIF output,
+> Windows CI and accuracy improvements to the rules.
 
 ### Demo
 
@@ -135,10 +135,9 @@ Suggested complexity, judged from each issue's "done when" list:
 | [#15](https://github.com/Protocol-30/stellar-p30-check/issues/15) closeTime false positives | Medium | SDK-use gate for JS/TS |
 
 Keep these out of the Wave:
-- [#9](https://github.com/Protocol-30/stellar-p30-check/issues/9) (GitHub
-  Action) depends on #8.
 - [#10](https://github.com/Protocol-30/stellar-p30-check/issues/10) is
-  blocked until Protocol 30 is active on Testnet.
+  mostly done: the rules are checked against real Testnet ledgers
+  ([verification.md](verification.md)); a real `W` address is still missing.
 - [#11](https://github.com/Protocol-30/stellar-p30-check/issues/11) is the
   owner's own task.
 

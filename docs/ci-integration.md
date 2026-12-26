@@ -70,6 +70,10 @@ code when the step passes; when it fails, GitHub does not pass the
 action's outputs on, so use the step's `outcome` (with
 `continue-on-error: true`) to react to a failed gate.
 
+The v0.1.0 tag predates `action.yml`, so until the next release pin the
+action to a commit SHA on `main`. The `version` it downloads can still be
+0.1.0, which scans Go and JS/TS only.
+
 Pin the action to a release tag or, better, a full commit SHA, and pin
 `version` too, so neither can change your build's result without a commit
 on your side. CI in this repository runs the action on Linux, macOS and
