@@ -18,8 +18,9 @@ cannot change how it is judged.
 
 ## How a pull request gets merged
 
-1. The contributor opens the pull request. `auto-merge` shows as pending:
-   "Waiting for @ciscokwiz to approve <commit>".
+1. The contributor opens the pull request. As soon as `ci` starts on it, a
+   few seconds after each push, `auto-merge` shows as pending: "Waiting for
+   @ciscokwiz to approve <commit>".
 2. A maintainer approves **the latest commit**, in either of two ways:
    - **Files changed → Review changes → Approve → Submit review**.
    - Or a comment that is just `/approve`. It covers the commit that was
@@ -46,7 +47,14 @@ needs the same hand review.
 
 ## Turning it on
 
-The ruleset on `main` today requires the five matrix and release-build
-checks. Once this gate is on `main`, the owner switches the ruleset's
-required checks to `malware-scan`, `ci`, `lint`, `self-check` and
-`auto-merge` (`ci` already covers the matrix and the release build).
+The `main protection` ruleset requires `malware-scan`, `ci`, `lint`,
+`self-check` and `auto-merge` (`ci` already covers the test matrix and the
+release build).
+
+## When the gate runs
+
+The gate runs when `ci` is requested for a commit and when it completes, on
+an `/approve` comment, every 10 minutes (for Approve reviews), and by hand
+from the Actions tab. It does not use `pull_request_target`: since
+2 December 2026 GitHub blocks that event by default in public repositories,
+and a workflow that uses it fails to start.
