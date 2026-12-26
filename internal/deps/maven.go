@@ -9,7 +9,9 @@ import (
 // build file or a Gradle version catalog.
 type JavaDependency struct {
 	Coord string // "group:artifact"
-	Spec  string // version as written; "" when none is given
+	Spec  string // the version, with a pom ${property} or catalog version.ref resolved; "" when none is given
+	Raw   string // the pom version as written, such as "${stellar.version}"
+	Ref   string // the catalog version.ref key, if any
 	Line  int
 	From  string // "pom.xml", "gradle", "version catalog"
 }
@@ -48,7 +50,7 @@ func ParsePom(data []byte) []JavaDependency {
 		}
 		d := JavaDependency{Coord: g[1] + ":" + a[1], Line: 1 + strings.Count(s[:loc[0]], "\n"), From: "pom.xml"}
 		if v := pomVersion.FindStringSubmatch(body); v != nil {
-			d.Spec = v[1]
+			d.Spec, d.Raw = v[1], v[1]
 			if strings.HasPrefix(d.Spec, "${") && strings.HasSuffix(d.Spec, "}") {
 				if p, ok := props[d.Spec[2:len(d.Spec)-1]]; ok {
 					d.Spec = p
@@ -135,7 +137,7 @@ func ParseVersionCatalog(data []byte) []JavaDependency {
 	var out []JavaDependency
 	for _, p := range libs {
 		if p.ref != "" {
-			p.d.Spec = versions[p.ref]
+			p.d.Spec, p.d.Ref = versions[p.ref], p.ref
 		}
 		out = append(out, p.d)
 	}
