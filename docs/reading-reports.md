@@ -41,7 +41,7 @@ Suggested order of work:
 
 | Severity / confidence | What to do |
 |-----------------------|------------|
-| high / high | Fix before the upgrade. These are the only findings `--fail-on high` gates on. |
+| high / high | Fix now: Protocol 30 has been active on Mainnet since 2026-11-23. These are the only findings `--fail-on high` gates on. |
 | high / medium or low | Read the code at the line; it is usually a real break, but check the case the scanner could not see (a `default` branch, a helper elsewhere, the lockfile that actually resolves the range). |
 | medium / any | Fix or decide it does not apply, and write down why. |
 | info / low | Review once; most are fine (for example a check that correctly accepts only `G` and `C`). |

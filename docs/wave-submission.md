@@ -75,7 +75,7 @@ A rejected repository cannot simply be re-applied. Appeals go only through
 
 > **stellar-p30-check** (`p30check`) is an offline, read-only command-line
 > scanner that flags Stellar Protocol 30 compatibility risks in Go and
-> JavaScript/TypeScript repositories before the upgrade. Its four rules are:
+> JavaScript/TypeScript repositories. Its four rules are:
 >
 > - outdated Stellar SDK versions;
 > - address validation that rejects CAP-84 `W` muxed-contract addresses;
