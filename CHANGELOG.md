@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+- The Action's default `version`, the README and docs/ci-integration.md now
+  point at v0.2.0.
+
 ## v0.2.0 - 2026-12-29
 
 Adds Rust and Soroban, Python and Java checks, `p30check fix`, a GitHub
