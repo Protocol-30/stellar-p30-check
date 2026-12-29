@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## v0.2.0 - 2026-12-29
+
+Adds Rust and Soroban, Python and Java checks, `p30check fix`, a GitHub
+Action, real Testnet ledger evidence, and a five-check merge gate.
+
 ### Added
 - A composite GitHub Action (`action.yml`, #9): downloads the release
   archive for the runner, checks it against `SHA256SUMS`, runs the scan with
