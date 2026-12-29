@@ -16,10 +16,10 @@ Rules run:  4
 
 - **Inventory** counts the files the rules could look at: manifests and
   lockfiles (`go.mod`, `package.json`, npm lockfiles) and Go, JS/TS and
-  `.x` sources. Builds after v0.1.0 also count Rust, Python and Java
+  `.x` sources. v0.2.0 and later also count Rust, Python and Java
   manifests and lockfiles, and `.rs` sources. If it is lower than you
   expect, check **Skipped**.
-- **Rules run** is 4 in v0.1.0. A smaller number means a `rules-not-implemented`
+- **Rules run** is 4 in v0.1.0 and v0.2.0. A smaller number means a `rules-not-implemented`
   warning explains which rule is missing.
 
 ## Findings

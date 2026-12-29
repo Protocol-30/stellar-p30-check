@@ -180,8 +180,8 @@ results were:
 - the go-stellar-sdk Protocol 30 release train.
 
 That is not proof that nothing similar exists, so do not claim the tool is
-unique. v0.1.0 covers Go and JS/TS only; the Unreleased section of
-[CHANGELOG.md](../CHANGELOG.md) lists what `main` adds.
+unique. v0.1.0 covered Go and JS/TS only; v0.2.0 added Rust, Python and
+Java ([CHANGELOG.md](../CHANGELOG.md)).
 
 ## Status
 

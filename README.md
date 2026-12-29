@@ -13,11 +13,6 @@ muxed-contract addresses, and ledger-header decoding that predates CAP-88.
 > (ledger decoding that fails on CAP-88 ledgers) and
 > [P30-TS-001](docs/rules.md#p30-ts-001-close-times) (close-time
 > assumptions). Verification results: [docs/verification.md](docs/verification.md).
-> Latest release: [v0.1.0](https://github.com/Protocol-30/stellar-p30-check/releases/tag/v0.1.0)
-> (binaries for Linux, macOS and Windows, with `SHA256SUMS`). It scans Go and
-> JavaScript/TypeScript only. Rust, Python and Java support, `p30check fix` and
-> the GitHub Action are on `main` and not in a release yet: build from source to
-> use the scanner features. See [docs/roadmap.md](docs/roadmap.md) and
 > Latest release: [v0.2.0](https://github.com/Protocol-30/stellar-p30-check/releases/tag/v0.2.0)
 > (binaries for Linux, macOS and Windows, with `SHA256SUMS`). See [docs/roadmap.md](docs/roadmap.md) and
 > [docs/limitations.md](docs/limitations.md).
@@ -101,7 +96,7 @@ Using it in CI (GitHub Actions, GitLab): [docs/ci-integration.md](docs/ci-integr
 
 `p30check fix <path>` shows the version edits that would move each Stellar
 SDK in your manifests to its first Protocol 30 release, and `--write`
-applies them. It is newer than v0.1.0, so build from source for now:
+applies them (v0.2.0 and later):
 
 ```
 $ p30check fix .
@@ -133,7 +128,7 @@ p30check scan <path> [flags]
   --max-files N             fail if more than N relevant files are found (default 20000)
   --follow-symlinks         include symlinked files whose target stays inside <path>
 p30check fix <path> [--write]
-  prints the manifest edits; --write applies them (not in v0.1.0)
+  prints the manifest edits; --write applies them (v0.2.0 and later)
 p30check version
 p30check help
 ```
