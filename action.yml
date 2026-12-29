@@ -21,7 +21,7 @@ inputs:
   version:
     description: The p30check release to run, without the leading v. It is downloaded from this repository's releases and checked against that release's SHA256SUMS.
     required: false
-    default: "0.1.0"
+    default: "0.2.0"
 
 outputs:
   report:
