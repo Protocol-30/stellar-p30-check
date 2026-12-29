@@ -10,7 +10,7 @@ code. A CI job therefore needs only read access to the checkout.
 the runner and verify it against `SHA256SUMS` before running it:
 
 ```sh
-VERSION=0.1.0
+VERSION=0.2.0
 BASE=https://github.com/Protocol-30/stellar-p30-check/releases/download/v${VERSION}
 curl -fsSLO "${BASE}/p30check_${VERSION}_linux_amd64.tar.gz"
 curl -fsSLO "${BASE}/SHA256SUMS"
@@ -25,7 +25,7 @@ Archives exist for `linux`, `darwin` and `windows` on `amd64` and `arm64`
 **From source** with Go 1.25 or newer:
 
 ```sh
-go install github.com/Protocol-30/stellar-p30-check/cmd/p30check@v0.1.0
+go install github.com/Protocol-30/stellar-p30-check/cmd/p30check@v0.2.0
 ```
 
 Pin an exact version in CI rather than `@latest`, so a new release cannot
@@ -57,7 +57,7 @@ jobs:
           path: .          # default
           fail-on: high    # default; "none" only reports
           format: text     # or json
-          version: 0.1.0   # the p30check release to run
+          version: 0.2.0   # the p30check release to run
 ```
 
 The action downloads the release archive for the runner's OS and
@@ -93,7 +93,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: install p30check
         env:
-          VERSION: 0.1.0
+          VERSION: 0.2.0
         run: |
           BASE=https://github.com/Protocol-30/stellar-p30-check/releases/download/v${VERSION}
           curl -fsSLO "${BASE}/p30check_${VERSION}_linux_amd64.tar.gz"
@@ -118,7 +118,7 @@ jobs:
 p30check:
   image: golang:1.27
   script:
-    - go install github.com/Protocol-30/stellar-p30-check/cmd/p30check@v0.1.0
+    - go install github.com/Protocol-30/stellar-p30-check/cmd/p30check@v0.2.0
     - p30check scan .
     - p30check scan . --format json --fail-on high > p30check.json
   artifacts:

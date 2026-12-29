@@ -5,7 +5,7 @@ An offline, read-only command-line scanner that flags Stellar
 (Soroban), Python and Java repositories: outdated SDKs, address validation that rejects CAP-84 `W`
 muxed-contract addresses, and ledger-header decoding that predates CAP-88.
 
-> **Status: v0.1.0 released; DripWave Phases 1–11 done.**
+> **Status: v0.2.0 released; DripWave Phases 1–11 done.**
 > All four planned rules ship:
 > [P30-DEP-001](docs/rules.md#p30-dep-001-stellar-sdk-version) (SDK versions),
 > [P30-ADDR-001](docs/rules.md#p30-addr-001-w-address-handling) (address
@@ -18,18 +18,20 @@ muxed-contract addresses, and ledger-header decoding that predates CAP-88.
 > JavaScript/TypeScript only. Rust, Python and Java support, `p30check fix` and
 > the GitHub Action are on `main` and not in a release yet: build from source to
 > use the scanner features. See [docs/roadmap.md](docs/roadmap.md) and
+> Latest release: [v0.2.0](https://github.com/Protocol-30/stellar-p30-check/releases/tag/v0.2.0)
+> (binaries for Linux, macOS and Windows, with `SHA256SUMS`). See [docs/roadmap.md](docs/roadmap.md) and
 > [docs/limitations.md](docs/limitations.md).
 
 ## Quick start
 
 Download a binary from the
-[v0.1.0 release](https://github.com/Protocol-30/stellar-p30-check/releases/tag/v0.1.0)
+[v0.2.0 release](https://github.com/Protocol-30/stellar-p30-check/releases/tag/v0.2.0)
 and check it against `SHA256SUMS` (steps in
 [docs/ci-integration.md](docs/ci-integration.md)), or install with Go 1.25 or
 newer:
 
 ```sh
-go install github.com/Protocol-30/stellar-p30-check/cmd/p30check@v0.1.0
+go install github.com/Protocol-30/stellar-p30-check/cmd/p30check@v0.2.0
 ```
 
 To build from source (CI tests on Go 1.26 and 1.27):
@@ -44,7 +46,7 @@ Example, on a fixture that pins `@stellar/stellar-sdk` 16.4.0:
 
 ```text
 $ ./p30check scan testdata/fixtures/js-app
-p30check 0.1.0 - Stellar Protocol 30 compatibility scan (report schema 1)
+p30check 0.2.0 - Stellar Protocol 30 compatibility scan (report schema 1)
 Target:     testdata/fixtures/js-app
 ...
 Rules run:  4
