@@ -15,7 +15,8 @@ CLI flags ──> walker ──> rules ──> report.New ──> text | JSON �
 | `internal/scan` | Orchestration: walk, run rules, validate findings, add coverage warnings, build the report. Owns `Limitations`. |
 | `internal/walker` | Root-bound discovery. Stats entries only; never reads contents. |
 | `internal/rules` | `Rule` interface, the shipped rule set (`Default()`) and the rules themselves, including small JS/TS and Rust tokenizers (`jslex.go`, `rustlex.go`) with a bracket index (`jsindex.go`), memoised Go scope checks (`gomentions.go`), and the SDK version resolution shared by P30-DEP-001 and P30-XDR-001 (`sdkuse.go`); Go source is parsed with `go/parser`. |
-| `internal/deps` | `go.mod`, `package.json`, npm lockfile, `Cargo.toml` and `Cargo.lock` parsers, semver, and the sourced SDK capability table. |
+| `internal/deps` | Parsers for the Go, npm, Cargo, Python, Maven and Gradle manifests and lockfiles, semver, and the sourced SDK capability table. |
+| `internal/fix` | `p30check fix`: plans the manifest edits that move each SDK to its first Protocol 30 release, and applies them with `--write` (the only code that writes under the target). |
 | `internal/report` | Versioned report model, sorting, summary, text and JSON renderers. |
 
 ## Walker
@@ -27,7 +28,9 @@ CLI flags ──> walker ──> rules ──> report.New ──> text | JSON �
   vendor dist build out target coverage .next .nuxt .turbo .cache`.
 - Relevant files: `go.mod`, `go.sum`, `go.work`, `package.json`,
   `package-lock.json`, `npm-shrinkwrap.json`, `yarn.lock`, `pnpm-lock.yaml`,
-  `Cargo.toml`, `Cargo.lock`, `.go .js .jsx .ts .tsx .rs` sources, and `.x` XDR
+  `Cargo.toml`, `Cargo.lock`, `requirements*.txt`, `pyproject.toml`,
+  `poetry.lock`, `uv.lock`, `Pipfile.lock`, `pom.xml`, `build.gradle(.kts)`,
+  `libs.versions.toml`, `.go .js .jsx .ts .tsx .rs` sources, and `.x` XDR
   definition files.
   `*.min.js` and `*.d.ts` are treated as generated and not listed.
 - Symlinks are not followed by default and appear in `skipped`. With

@@ -75,7 +75,7 @@ A rejected repository cannot simply be re-applied. Appeals go only through
 
 > **stellar-p30-check** (`p30check`) is an offline, read-only command-line
 > scanner that flags Stellar Protocol 30 compatibility risks in Go and
-> JavaScript/TypeScript repositories before the upgrade. Its four rules are:
+> JavaScript/TypeScript repositories. Its four rules are:
 >
 > - outdated Stellar SDK versions;
 > - address validation that rejects CAP-84 `W` muxed-contract addresses;
@@ -93,8 +93,8 @@ A rejected repository cannot simply be re-applied. Appeals go only through
 > that an application works on Protocol 30.
 >
 > Repository: https://github.com/Protocol-30/stellar-p30-check. Apache-2.0.
-> Open, scoped issues cover Yarn/pnpm lockfiles, SARIF output, a GitHub
-> Action, Windows CI and accuracy improvements to the rules.
+> Open, scoped issues cover Yarn/pnpm lockfiles, SARIF output,
+> Windows CI and accuracy improvements to the rules.
 
 ### Demo
 
@@ -135,10 +135,9 @@ Suggested complexity, judged from each issue's "done when" list:
 | [#15](https://github.com/Protocol-30/stellar-p30-check/issues/15) closeTime false positives | Medium | SDK-use gate for JS/TS |
 
 Keep these out of the Wave:
-- [#9](https://github.com/Protocol-30/stellar-p30-check/issues/9) (GitHub
-  Action) depends on #8.
 - [#10](https://github.com/Protocol-30/stellar-p30-check/issues/10) is
-  blocked until Protocol 30 is active on Testnet.
+  mostly done: the rules are checked against real Testnet ledgers
+  ([verification.md](verification.md)); a real `W` address is still missing.
 - [#11](https://github.com/Protocol-30/stellar-p30-check/issues/11) is the
   owner's own task.
 
@@ -181,8 +180,8 @@ results were:
 - the go-stellar-sdk Protocol 30 release train.
 
 That is not proof that nothing similar exists, so do not claim the tool is
-unique. v0.1.0 covers Go and JS/TS only; the Unreleased section of
-[CHANGELOG.md](../CHANGELOG.md) lists what `main` adds.
+unique. v0.1.0 covered Go and JS/TS only; v0.2.0 added Rust, Python and
+Java ([CHANGELOG.md](../CHANGELOG.md)).
 
 ## Status
 

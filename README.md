@@ -92,12 +92,11 @@ What a report means and what to do about each finding: [docs/reading-reports.md]
 
 Using it in CI (GitHub Actions, GitLab): [docs/ci-integration.md](docs/ci-integration.md).
 
-
 ## Fixing what it finds
 
 `p30check fix <path>` shows the version edits that would move each Stellar
 SDK in your manifests to its first Protocol 30 release, and `--write`
-applies them:
+applies them (v0.2.0 and later):
 
 ```
 $ p30check fix .
@@ -118,6 +117,7 @@ manager; it prints the command that refreshes each one. Anything it cannot
 change safely (an upper bound below the fixed version, an alias, a fork, a
 package that must be replaced) is listed under "Not changed". Source
 findings are not edited.
+
 ## Usage
 
 ```text
@@ -127,6 +127,8 @@ p30check scan <path> [flags]
   --max-file-bytes N        skip files larger than N bytes (default 16777216)
   --max-files N             fail if more than N relevant files are found (default 20000)
   --follow-symlinks         include symlinked files whose target stays inside <path>
+p30check fix <path> [--write]
+  prints the manifest edits; --write applies them (v0.2.0 and later)
 p30check version
 p30check help
 ```
@@ -141,8 +143,9 @@ Flags may come before or after the path.
 
 ## Safety
 
-- Reads files only. Never executes, builds or imports scanned code, and
-  never runs a package manager; no network.
+- `scan` reads files only; `fix` changes manifests only with `--write`.
+  Neither ever executes, builds or imports scanned code, runs a package
+  manager or uses the network.
 - Stays inside `<path>`: symlinks are not followed by default, and never
   outside the root.
 - Bounded by file-size, file-count, entry-count and depth ceilings, and

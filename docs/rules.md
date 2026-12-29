@@ -2,7 +2,7 @@
 
 | ID | Checks | Status |
 |----|--------|--------|
-| [P30-DEP-001](#p30-dep-001-stellar-sdk-version) | Stellar SDK versions in Go and npm manifests | Shipped (Phase 8.2) |
+| [P30-DEP-001](#p30-dep-001-stellar-sdk-version) | Stellar SDK versions in Go, npm, Rust, Python and Java manifests | Shipped (Phase 8.2) |
 | [P30-ADDR-001](#p30-addr-001-w-address-handling) | Address handling that rejects CAP-84 `W` addresses | Shipped (Phase 8.3) |
 | [P30-XDR-001](#p30-xdr-001-ledger-xdr) | Ledger decoding that will fail on CAP-88 ledgers | Shipped (Phase 8.4) |
 | [P30-TS-001](#p30-ts-001-close-times) | Code that assumes whole-second close times differ between ledgers | Shipped (Phase 8.4) |
@@ -11,7 +11,7 @@
 
 Compares the official Stellar SDK versions a project uses with a capability
 table built from the published packages ([evidence.md](evidence.md), rows
-E10–E14). Two capabilities matter for Protocol 30:
+E10–E14, E24–E26, E28 and E29). Two capabilities matter for Protocol 30:
 
 - **Ledger XDR** (CAP-88): after the upgrade every ledger header uses a new
   `StellarValue` arm. Libraries without it fail to decode those headers.
@@ -123,7 +123,7 @@ All cases: [testdata/rules/dep-001](../testdata/rules/dep-001/README.md).
 CAP-84 adds muxed contract addresses. Their strkey starts with `W` and is 69
 characters long (SEP-23, [evidence.md](evidence.md) E15). Upgrading the SDK
 does not change an application's own validation, so this rule looks for
-address checks in Go, JavaScript and TypeScript source that leave `W` out.
+address checks in Go, JavaScript, TypeScript and Rust source that leave `W` out.
 
 ### What it recognises
 
@@ -246,8 +246,9 @@ branch. This rule looks for four things.
 **Ledger decoding** means:
 - **Go:** a reference to `xdr.LedgerHeader`, `LedgerHeaderHistoryEntry`, `LedgerCloseMeta`, `LedgerCloseMetaBatch` or `StellarValue` from the Stellar `xdr` package, or an import of its `ingest`, `ingest/ledgerbackend` or `historyarchive` packages.
 - **JS/TS:** `LedgerHeader.fromXDR`, `LedgerHeaderHistoryEntry.fromXDR`, `LedgerCloseMeta.fromXDR` or `StellarValue.fromXDR`, or a `.getLedgers(` call. Old JS SDKs decode the headers inside `getLedgers` (E21).
+- **Rust:** `from_xdr`, `from_xdr_base64`, `from_xdr_iter`, `read_xdr` or `read_xdr_iter` called on `LedgerHeader`, `LedgerHeaderHistoryEntry`, `LedgerCloseMeta` or `StellarValue`, in a project on `stellar-xdr` before 30.0.0. A `match` on `StellarValueExt` with an old arm, no `_MS` arm and a `_` arm is also reported (medium, medium).
 
-The SDK version comes from the same resolution as P30-DEP-001: the closest `go.mod`, or the closest npm lockfile or `package.json` above the file. In npm workspaces, the copy under `packages/web/node_modules` applies to `packages/web`. The finding is on the line that decodes, and its evidence names the manifest line the version came from. With no resolvable SDK, nothing is reported.
+The SDK version comes from the same resolution as P30-DEP-001: the closest `go.mod`, the closest npm lockfile or `package.json`, or the closest `Cargo.lock` or `Cargo.toml` above the file. In npm workspaces, the copy under `packages/web/node_modules` applies to `packages/web`. The finding is on the line that decodes, and its evidence names the manifest line the version came from. With no resolvable SDK, nothing is reported.
 
 The signature accessors are not reported when the same function also handles the `_MS` arms or calls `LedgerCloseValueSignature()`, or when they are called on a specific arm, such as `MustSignedMsValue().LcValueSignature`.
 

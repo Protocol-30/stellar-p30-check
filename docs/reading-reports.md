@@ -16,9 +16,10 @@ Rules run:  4
 
 - **Inventory** counts the files the rules could look at: manifests and
   lockfiles (`go.mod`, `package.json`, npm lockfiles) and Go, JS/TS and
-  `.x` sources. Builds after v0.1.0 also count `Cargo.toml`, `Cargo.lock` and
-  `.rs` sources. If it is lower than you expect, check **Skipped**.
-- **Rules run** is 4 in v0.1.0. A smaller number means a `rules-not-implemented`
+  `.x` sources. v0.2.0 and later also count Rust, Python and Java
+  manifests and lockfiles, and `.rs` sources. If it is lower than you
+  expect, check **Skipped**.
+- **Rules run** is 4 in v0.1.0 and v0.2.0. A smaller number means a `rules-not-implemented`
   warning explains which rule is missing.
 
 ## Findings
@@ -40,7 +41,7 @@ Suggested order of work:
 
 | Severity / confidence | What to do |
 |-----------------------|------------|
-| high / high | Fix before the upgrade. These are the only findings `--fail-on high` gates on. |
+| high / high | Fix now: Protocol 30 has been active on Mainnet since 2026-11-23. These are the only findings `--fail-on high` gates on. |
 | high / medium or low | Read the code at the line; it is usually a real break, but check the case the scanner could not see (a `default` branch, a helper elsewhere, the lockfile that actually resolves the range). |
 | medium / any | Fix or decide it does not apply, and write down why. |
 | info / low | Review once; most are fine (for example a check that correctly accepts only `G` and `C`). |
@@ -72,7 +73,7 @@ the scan could not cover.
 
 | Code | Meaning | What to do |
 |------|---------|------------|
-| `manifest-unparsed` | A `go.mod`, `package.json` or npm lockfile could not be read or parsed | Its SDK versions were not checked; fix the file or check the versions by hand. |
+| `manifest-unparsed` | A manifest or lockfile (`go.mod`, `package.json`, `Cargo.toml`, `pom.xml`, ...) could not be read or parsed | Its SDK versions were not checked; fix the file or check the versions by hand. |
 | `source-unparsed` | A Go file has a syntax error, or a source file could not be read | The source rules skipped it. |
 | `lockfile-not-parsed` | A `yarn.lock` or `pnpm-lock.yaml` is present; they are not read yet | Versions fall back to `package.json` ranges at low confidence. Check the resolved version in the lockfile ([#6](https://github.com/Protocol-30/stellar-p30-check/issues/6)). |
 | `no-relevant-files` | Nothing to check under the target | Check the path; the project may be in another language or under an ignored directory. |
